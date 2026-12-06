@@ -1,6 +1,6 @@
 {
   "name": "learning-sheet",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "description": "Builds interactive interview and study sheets (HTML) for any technology: questions by difficulty, short and full answers, follow-ups, a primer, scoring, and an Ask Claude panel that answers in the context of the sheet."
 }

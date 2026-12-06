@@ -37,7 +37,7 @@ If this conversation already covered topics in depth, reuse those explanations a
 
 ### 3. Write the content JSON
 
-Follow `references/content-format.md` exactly. `assets/sample-content.json` is a small complete example to copy the structure from.
+Follow `references/content-format.md` exactly. If the user wants the sheet in another language, write the content in that language and set `lang` and `labels` (see the Labels section there). `assets/sample-content.json` is a small complete example to copy the structure from.
 
 Save it where the user can find it again, so the sheet can be updated later: `~/learning-sheets/<slug>/content.json` (for example `~/learning-sheets/react-middle-interview/content.json`), unless the user names another folder. Tell the user the path at the end.
 

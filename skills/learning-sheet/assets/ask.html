@@ -96,7 +96,7 @@
         + `Help them judge answers, phrase questions and probe deeper; do not tutor them as a learner`;
     return role
       + (EYEBROW ? ` (${EYEBROW})` : '') + `. ${who}`
-      + `Answer in the context of this sheet's topic, in plain, direct English: start with the direct answer in one or two sentences, `
+      + `Answer in the context of this sheet's topic, ${cfg.lang && !/^en/i.test(cfg.lang) ? `in plain, direct language, written in the sheet's language (${cfg.lang})` : 'in plain, direct English'}: start with the direct answer in one or two sentences, `
       + `then explain why, then one short example only if it helps. Use what the sheet says plus well-established knowledge of the topic; `
       + `if the sheet does not cover something, or you are not sure a detail is current, say so rather than guessing. `
       + `Keep it under ${cfg.max_words || 250} words. Markdown: **bold**, \`code\`, fenced code, "- " lists only; no headings or tables.`

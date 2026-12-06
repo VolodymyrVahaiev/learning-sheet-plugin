@@ -26,7 +26,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE = os.path.join(HERE, "..", "assets", "template.html")
 ASK_ADDON = os.path.join(os.path.dirname(TEMPLATE), "ask.html")
 TOP_KEYS = ("title", "description", "storage_key", "mode", "levels", "palette", "eyebrow", "h1", "intro",
-            "plan", "search_placeholder", "primer", "sections", "practice", "scoring", "ask")
+            "plan", "search_placeholder", "primer", "sections", "practice", "scoring", "ask", "lang", "labels")
+LABEL_KEYS = ("short_label", "summary", "followup", "pitfalls", "model", "scored", "notes_label",
+              "notes_placeholder", "expect", "question", "scores", "tally")
+QUESTION_WORD = ["question"]
 ASK_KEYS = ("enabled", "audience", "instructions", "starters", "max_words", "model_tier")
 
 PALETTES = {
@@ -114,8 +117,8 @@ def inline(text):
         n = qnum_by_id.get(qid)
         if n is None:
             errors.append("unknown question reference [[q:%s]]" % qid)
-            return "question ?"
-        return '<a href="#q%d">question %d</a>' % (n, n)
+            return QUESTION_WORD[0] + " ?"
+        return '<a href="#q%d">%s %d</a>' % (n, esc(QUESTION_WORD[0]), n)
 
     text = re.sub(r"\[\[q:([A-Za-z0-9_-]+)\]\]", ref, text)
     text = re.sub(r"\x00(\d+)\x00", lambda m: codes[int(m.group(1))], text)
@@ -198,7 +201,32 @@ def main():
     if mode_name not in MODES:
         errors.append("mode must be 'interviewer' or 'study', got %r" % mode_name)
         mode_name = "interviewer"
-    mode = MODES[mode_name]
+    mode = dict(MODES[mode_name])
+    mode["expect"] = "Expect:" if mode_name == "interviewer" else "Answer:"
+    mode["question"] = "question"
+    lang = data.get("lang", "en")
+    if not isinstance(lang, str) or not re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*", lang):
+        errors.append("lang must be a language code such as 'en', 'pt' or 'pt-BR', got %r" % (lang,))
+        lang = "en"
+    labels = data.get("labels") or {}
+    if not isinstance(labels, dict):
+        errors.append("labels must be an object")
+        labels = {}
+    for key, val in labels.items():
+        if key not in LABEL_KEYS:
+            warnings.append("unknown labels key %r (choices: %s)" % (key, ", ".join(LABEL_KEYS)))
+        elif key in ("scores", "tally"):
+            if not (isinstance(val, list) and len(val) == 3 and all(isinstance(v, str) for v in val)):
+                errors.append("labels.%s must be a list of 3 strings (good, ok, bad)" % key)
+            elif key == "scores":
+                mode["scores"] = [(k, v) for (k, _), v in zip(mode["scores"], val)]
+            else:
+                mode["tally"] = [(t, c, v) for (t, c, _), v in zip(mode["tally"], val)]
+        elif not isinstance(val, str):
+            errors.append("labels.%s must be a string" % key)
+        else:
+            mode[key] = val
+    QUESTION_WORD[0] = mode["question"]
     levels = data.get("levels") or DEFAULT_LEVELS
     if len(levels) != 4:
         errors.append("levels must have exactly 4 labels")
@@ -308,7 +336,7 @@ def main():
             if item.get("code"):
                 parts.append("<pre><code>%s</code></pre>" % esc(str(item["code"]).rstrip("\n")))
             if item.get("expect"):
-                parts.append("<p><b>%s</b> %s</p>" % ("Expect:" if mode_name == "interviewer" else "Answer:", inline(item["expect"])))
+                parts.append("<p><b>%s</b> %s</p>" % (esc(mode["expect"]), inline(item["expect"])))
         parts.append(render_blocks(practice.get("blocks"), "practice"))
         main_parts.append(
             '<section id="practice" data-title="%s">\n  <h2>%s</h2>\n  %s\n  <div class="prose">\n%s\n  </div>\n</section>'
@@ -364,11 +392,13 @@ def main():
             ask_html = f.read()
         public = {k: v for k, v in ask_cfg.items() if k != "enabled"}
         public["mode"] = mode_name
+        public["lang"] = lang
         ask_html = ask_html.replace("__ASK_CONFIG__", json.dumps(public, ensure_ascii=False).replace("<", chr(92) + "u003c"))
 
     replacements = {
         "__ASK__": ask_html,
         "__TITLE__": esc(title),
+        "__LANG__": esc(lang),
         "__EYEBROW__": inline(data.get("eyebrow", "")),
         "__H1__": inline(data.get("h1", title)),
         "__INTRO__": inline(data.get("intro", "")),

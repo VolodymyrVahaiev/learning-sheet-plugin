@@ -61,6 +61,10 @@ Build a sheet by hand (Python 3.8+, no packages; on Windows `py -3`):
 python3 skills/learning-sheet/scripts/build_sheet.py content.json -o sheet.html
 ```
 
+## Contributing
+
+Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 MIT, see [LICENSE](LICENSE).

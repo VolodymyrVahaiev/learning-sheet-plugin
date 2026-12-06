@@ -34,6 +34,8 @@
 | `levels` | no | Exactly 4 labels. Default `Basic, Core, Advanced, Senior`. |
 | `storage_key` | no | Keeps marks separate between sheets. Defaults to a slug of the title. Keep it stable when updating a sheet. |
 | `ask` | no | Settings for Ask Claude; see below. Ask Claude is on by default. |
+| `lang` | no | Language code of the content, e.g. `en` (default), `pt`, `uk`, `pt-BR`. Sets the page language and makes Ask Claude answer in it. |
+| `labels` | no | Overrides the built-in card and scoring labels, for a non-English sheet or your team's wording; see below. |
 
 ## Ask Claude (optional)
 
@@ -57,6 +59,30 @@
 | `model_tier` | `quick`, `default` or `complex`. Use `complex` only for hard topics (system design, maths); it is slower. |
 
 In a published artifact, answers come from Claude in the page (the artifact needs the `sample` capability). Opened as a plain file, Send copies a ready prompt and links to claude.ai instead.
+
+## Labels (optional)
+
+Write the content in the sheet's language, then translate the built-in labels with `labels`. Any key you leave out keeps its English default.
+
+```json
+"lang": "pt",
+"labels": {
+  "short_label": "Resposta-chave:",
+  "summary": "Explicação completa, aprofundar, erros comuns",
+  "followup": "Aprofundar",
+  "pitfalls": "Erros comuns",
+  "model": "Diga assim",
+  "scores": ["Sei", "Inseguro", "Rever"],
+  "tally": ["sei", "inseguro", "a rever"],
+  "scored": "marcadas",
+  "notes_label": "As minhas notas",
+  "notes_placeholder": "Tópicos para rever, links, exemplos",
+  "expect": "Resposta:",
+  "question": "pergunta"
+}
+```
+
+`scores` and `tally` take three strings in the order good, ok, bad. `question` is the word used for `[[q:id]]` links. The toolbar and the Ask Claude panel stay in English for now.
 
 ## Inline markup (every text field)
 
