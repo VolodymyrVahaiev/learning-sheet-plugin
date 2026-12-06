@@ -60,3 +60,7 @@ Build a sheet by hand (Python 3.8+, no packages; on Windows `py -3`):
 ```
 python3 skills/learning-sheet/scripts/build_sheet.py content.json -o sheet.html
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).
