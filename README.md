@@ -25,7 +25,23 @@ To use it without the plugin system, copy `skills/learning-sheet` into `~/.claud
 | Where the sheet is opened | What Ask Claude does |
 |---|---|
 | Published as a Claude artifact | Answers in the page, streamed. The skill gives the artifact the `sample` capability; the first question asks you to allow it. |
-| As a plain HTML file | Copies a ready prompt (your question, the card's text and the sheet's context) and links to claude.ai so you can paste it there. |
+| As a plain HTML file | Copies a ready prompt (your question, the card's text and the sheet's context) and links to claude.ai so you can paste it there. If the browser blocks copying, it shows the prompt in a box to copy by hand. |
+
+## What works where
+
+| You use Claude in | Building a sheet | Ask Claude answers in the page |
+|---|---|---|
+| claude.ai or the Claude desktop app, with artifacts | Yes, published as a private artifact | Yes |
+| Claude Code without artifact tools | Yes, as an HTML file in `~/learning-sheets/<slug>/` | No: it copies a prompt instead |
+
+The content JSON is saved beside the HTML (`~/learning-sheets/<slug>/content.json`) so the sheet can be updated later.
+
+## Data and privacy
+
+- **In the browser:** marks, scores, notes and saved Claude answers are kept in the browser's localStorage for that page, with no expiry. Reset marks clears marks, scores and notes, not saved Claude answers (each has its own Remove). On a shared computer, clear the site data when you're done.
+- **Interviewers:** don't type a candidate's name or personal details into notes; use the sheet for questions, and keep candidate records in your hiring tool.
+- **Sent to Claude:** each question sends the sheet's title, intro, section list, primer and the card you're on. In a shared artifact this runs under the account of the person asking, not the author's.
+- **Copied prompts:** the plain-file fallback puts that same text, and the conversation so far, on your clipboard.
 
 Tune it per sheet with the optional `ask` block in the sheet's content JSON: who the reader is, extra instructions, one-click starter questions, answer length and model tier. See [content-format.md](skills/learning-sheet/references/content-format.md#ask-claude-optional).
 
@@ -39,8 +55,8 @@ Tune it per sheet with the optional `ask` block in the sheet's content JSON: who
 | `skills/learning-sheet/assets/ask.html` | The Ask Claude add-on, inlined by the build |
 | `skills/learning-sheet/scripts/build_sheet.py` | Turns content JSON into the page (Python 3, standard library only) |
 
-Build a sheet by hand:
+Build a sheet by hand (Python 3.8+, no packages; on Windows `py -3`):
 
 ```
-python skills/learning-sheet/scripts/build_sheet.py content.json -o sheet.html
+python3 skills/learning-sheet/scripts/build_sheet.py content.json -o sheet.html
 ```

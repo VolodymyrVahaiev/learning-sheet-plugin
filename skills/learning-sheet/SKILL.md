@@ -52,10 +52,10 @@ Tune it with the optional `ask` block in the content JSON (see `references/conte
 ### 4. Build
 
 ```bash
-python <skill-dir>/scripts/build_sheet.py ~/learning-sheets/<slug>/content.json -o ~/learning-sheets/<slug>/<slug>.html
+python3 <skill-dir>/scripts/build_sheet.py ~/learning-sheets/<slug>/content.json -o ~/learning-sheets/<slug>/<slug>.html
 ```
 
-Use `python3` if `python` isn't found. Fix every error the script reports (it won't write the file otherwise), and look at the warnings: level order, missing follow-ups, long titles. The script prints the question count by level; check it matches the plan.
+It needs Python 3.8 or later and no packages. On Windows use `py -3` if `python3` isn't found (plain `python` is often the Microsoft Store placeholder). Fix every error the script reports (it won't write the file otherwise), and look at the warnings: level order, missing follow-ups, long titles. The script prints the question count by level; check it matches the plan.
 
 ### 5. Accuracy pass
 
@@ -63,9 +63,9 @@ Before publishing, reread every version number, "default since", "deprecated in"
 
 ### 6. Publish
 
-- **If the Artifact tool is available:** publish the built HTML as a private artifact. Follow the Artifact tool's own instructions (for example a required `quickstart` call). The template already satisfies the page contract: tokens with dark mode, Google Fonts only, no external scripts, and it works at phone width. So don't redesign it. Use `icon` "book" (study) or "checklist" (interviewer), and pass the sheet's one-sentence `description`.
+- **If the artifact tools are available** (claude.ai or the Claude desktop app with artifacts): publish the built HTML as a private artifact. Follow the Artifact tool's own instructions . The template already satisfies the page contract: tokens with dark mode, Google Fonts only, no external scripts, and it works at phone width. So don't redesign it. Use `icon` "book" (study) or "checklist" (interviewer), and pass the sheet's one-sentence `description`.
   Then give the page the `sample` capability so **Ask Claude** answers in place: call `declare_capabilities` with `{"sample": {}}` right after the first publish (a page is published first, then declared). An existing sheet that already has it keeps it; check with `read_declaration` if unsure. Skip this only if the sheet sets `"ask": {"enabled": false}`.
-- **Otherwise:** send the HTML file with SendUserFile if that's available, or give the user its path. It opens in any browser. There Ask Claude cannot call Claude, so it copies a ready prompt (the question plus the card's text and the sheet's context) and links to claude.ai.
+- **Otherwise** (plain Claude Code, no artifact tools): give the user the file path, or send the file if a file-sending tool exists. It opens in any browser. There Ask Claude cannot call Claude, so it copies a ready prompt (the question plus the card's text and the sheet's context) and links to claude.ai.
 
 ### 7. Report back
 
@@ -80,4 +80,4 @@ When the user asks to add, change or remove questions in a sheet made earlier:
 
 ## Why the page looks the way it does
 
-The design is fixed on purpose: the user wants every sheet to work the same way, so they can switch between an Angular and an Azure sheet without relearning the page. Vary only `palette`, so different sheets are easy to tell apart. If the user asks for a design change, edit `assets/template.html` (it affects all future sheets), and tell them that.
+The design is fixed on purpose: the user wants every sheet to work the same way, so they can switch between an Angular and an Azure sheet without relearning the page. Vary only `palette`, so different sheets are easy to tell apart. If the user asks for a design change, don't edit the installed plugin (an update overwrites it): suggest changing `assets/template.html` in a fork of the plugin repo, and tell them that it affects every future sheet.

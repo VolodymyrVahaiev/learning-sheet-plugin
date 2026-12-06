@@ -16,6 +16,7 @@
 .ask-starters{display:flex;gap:6px;flex-wrap:wrap}
 .ask-starters button{font:500 12px var(--body);border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:3px 10px;cursor:pointer}
 .ask-starters button:hover{border-color:var(--accent);color:var(--accent)}
+.ask-copy{width:100%;font:12px/1.4 var(--mono);padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .ask-note{font-size:12px;color:var(--muted)}
 .ask-saved{border:1px dashed var(--accent);border-radius:10px;padding:10px 12px;display:grid;gap:6px;font-size:14px}
 .ask-saved h4{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
@@ -89,7 +90,11 @@
 
   function prompt(question) {
     const who = cfg.audience ? `The reader is ${cfg.audience}. ` : '';
-    return `You are a patient senior tutor helping someone work through a study sheet titled "${TITLE}"`
+    const role = cfg.mode === 'study'
+      ? `You are a patient senior tutor helping someone work through a study sheet titled "${TITLE}"`
+      : `You are a senior engineer helping an interviewer who runs a technical interview with the sheet titled "${TITLE}". `
+        + `Help them judge answers, phrase questions and probe deeper; do not tutor them as a learner`;
+    return role
       + (EYEBROW ? ` (${EYEBROW})` : '') + `. ${who}`
       + `Answer in the context of this sheet's topic, in plain, direct English: start with the direct answer in one or two sentences, `
       + `then explain why, then one short example only if it helps. Use what the sheet says plus well-established knowledge of the topic; `
@@ -115,7 +120,9 @@
       bubble('ask-a', '<p class="ask-note">This view cannot reach Claude itself, so your question and this part of the sheet were copied. '
         + '<a href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude</a> and paste it there.</p>');
     } catch (e) {
-      bubble('ask-a', '<p class="ask-note">Copy was blocked by the browser. Publish the sheet as a Claude artifact to ask in place.</p>');
+      const box = bubble('ask-a', '<p class="ask-note">This view cannot reach Claude, and the browser blocked copying. Select the text below, copy it, and paste it into '
+        + '<a href="https://claude.ai/new" target="_blank" rel="noopener">Claude</a>.</p><textarea class="ask-copy" readonly rows="6"></textarea>');
+      const ta = box.querySelector('textarea'); ta.value = text; ta.focus(); ta.select();
     }
   }
 

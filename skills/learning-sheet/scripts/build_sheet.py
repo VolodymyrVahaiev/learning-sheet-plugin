@@ -25,6 +25,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE = os.path.join(HERE, "..", "assets", "template.html")
 ASK_ADDON = os.path.join(os.path.dirname(TEMPLATE), "ask.html")
+TOP_KEYS = ("title", "description", "storage_key", "mode", "levels", "palette", "eyebrow", "h1", "intro",
+            "plan", "search_placeholder", "primer", "sections", "practice", "scoring", "ask")
 ASK_KEYS = ("enabled", "audience", "instructions", "starters", "max_words", "model_tier")
 
 PALETTES = {
@@ -176,12 +178,21 @@ def main():
     ap.add_argument("-o", "--out", help="output HTML path (default: next to the JSON, same name .html)")
     args = ap.parse_args()
 
-    with open(args.content, encoding="utf-8") as f:
-        try:
+    try:
+        with open(args.content, encoding="utf-8") as f:
             data = json.load(f)
-        except json.JSONDecodeError as e:
-            print("ERROR: content is not valid JSON: %s" % e)
-            return 1
+    except OSError as e:
+        print("ERROR: cannot read %s: %s" % (args.content, e.strerror or e))
+        return 1
+    except json.JSONDecodeError as e:
+        print("ERROR: content is not valid JSON: %s" % e)
+        return 1
+    if not isinstance(data, dict):
+        print("ERROR: content must be a JSON object, got %s" % type(data).__name__)
+        return 1
+    for key in data:
+        if key not in TOP_KEYS:
+            warnings.append("unknown top-level key %r (choices: %s)" % (key, ", ".join(TOP_KEYS)))
 
     mode_name = data.get("mode", "interviewer")
     if mode_name not in MODES:
@@ -204,6 +215,9 @@ def main():
 
     # pass 1: number questions and collect ids, so [[q:id]] refs resolve anywhere
     sections = data.get("sections") or []
+    if not isinstance(sections, list) or not sections:
+        errors.append("'sections' must be a non-empty list of sections with questions")
+        sections = []
     n = 0
     seen_sec = set()
     for si, sec in enumerate(sections):
@@ -349,6 +363,7 @@ def main():
         with open(ASK_ADDON, encoding="utf-8") as f:
             ask_html = f.read()
         public = {k: v for k, v in ask_cfg.items() if k != "enabled"}
+        public["mode"] = mode_name
         ask_html = ask_html.replace("__ASK_CONFIG__", json.dumps(public, ensure_ascii=False).replace("<", chr(92) + "u003c"))
 
     replacements = {
@@ -380,9 +395,17 @@ def main():
         print("Not written: fix the errors above.")
         return 1
 
+    if not total:
+        print("ERROR: the sheet has no questions; add some under sections[].questions")
+        print("Not written: fix the errors above.")
+        return 1
     out = args.out or os.path.splitext(args.content)[0] + ".html"
-    with open(out, "w", encoding="utf-8", newline="\n") as f:
-        f.write(page)
+    try:
+        with open(out, "w", encoding="utf-8", newline="\n") as f:
+            f.write(page)
+    except OSError as e:
+        print("ERROR: cannot write %s: %s" % (out, e.strerror or e))
+        return 1
     by_level = {}
     for sec in sections:
         for q in sec.get("questions") or []:
