@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: working sheet. Sticky toolbar, section index on the left, question cards in one reading column. */
+:root {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --ink: #18202c;
+  --muted: #5a6475;
+  --line: #dce1e8;
+  --accent: __ACCENT__;
+  --accent-soft: __ACCENT_SOFT__;
+  --code-bg: #eef1f5;
+  --good: #2c7d53;
+  --good-soft: #e3f3ea;
+  --warn: #a8701a;
+  --warn-soft: #f8efdd;
+  --bad: #b8322a;
+  --bad-soft: #f9e5e3;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151b; --surface: #1a2029; --ink: #e5e9ef; --muted: #9aa4b3; --line: #2b3341;
+    --accent: __ACCENT_DARK__; --accent-soft: __ACCENT_SOFT_DARK__; --code-bg: #0f1319;
+    --good: #5cc98f; --good-soft: #17301f; --warn: #e0a84a; --warn-soft: #33280f;
+    --bad: #f08079; --bad-soft: #3a1c1a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151b; --surface: #1a2029; --ink: #e5e9ef; --muted: #9aa4b3; --line: #2b3341;
+  --accent: __ACCENT_DARK__; --accent-soft: __ACCENT_SOFT_DARK__; --code-bg: #0f1319;
+  --good: #5cc98f; --good-soft: #17301f; --warn: #e0a84a; --warn-soft: #33280f;
+  --bad: #f08079; --bad-soft: #3a1c1a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { background: var(--bg); color: var(--ink); font: 15px/1.6 var(--body); padding-inline: 16px; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+code { font-family: var(--mono); font-size: .86em; background: var(--code-bg); padding: .08em .35em; border-radius: 4px; }
+pre { font-family: var(--mono); font-size: 12.8px; line-height: 1.55; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; margin: 0; }
+pre code { background: none; padding: 0; font-size: inherit; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; letter-spacing: -.01em; }
+
+.wrap { max-width: 1180px; margin: 0 auto; }
+.masthead { padding-block: 36px 20px; display: grid; gap: 10px; }
+.eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.masthead h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.08; margin: 0; }
+.masthead p { margin: 0; max-width: 68ch; color: var(--muted); }
+.plan { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.plan span { font-size: 13px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-variant-numeric: tabular-nums; }
+.plan b { color: var(--accent); font-weight: 600; }
+
+.toolbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); margin-inline: -16px; padding: 10px 16px; }
+.toolbar .wrap { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.toolbar input[type="search"] { flex: 1 1 220px; min-width: 0; font: inherit; padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip, .btn { font: 500 13px var(--body); border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.chip[aria-pressed="true"], .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.btn { border-radius: 8px; }
+.btn:hover, .chip:hover { border-color: var(--accent); }
+.tally { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; display: flex; gap: 10px; flex-wrap: wrap; }
+.tally b { font-weight: 600; }
+.tally .g { color: var(--good); } .tally .w { color: var(--warn); } .tally .x { color: var(--bad); }
+#sectionSelect { display: none; font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+
+.layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 36px; padding-block: 28px 80px; }
+.toc { position: sticky; top: 76px; align-self: start; display: grid; gap: 2px; font-size: 14px; }
+.toc a { text-decoration: none; color: var(--muted); padding: 5px 10px; border-radius: 6px; display: flex; justify-content: space-between; gap: 8px; }
+.toc a:hover { background: var(--surface); color: var(--ink); }
+.toc a span { font-variant-numeric: tabular-nums; font-size: 12px; }
+.toc .toc-h { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 14px 10px 4px; font-weight: 600; }
+main { min-width: 0; display: grid; gap: 48px; }
+
+section > h2 { font-size: 24px; margin: 0 0 4px; }
+section > .lede { color: var(--muted); margin: 0 0 18px; max-width: 70ch; }
+.qs { display: grid; gap: 14px; }
+
+.prose { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; display: grid; gap: 14px; }
+.prose > * { margin: 0; min-width: 0; }
+.prose h3 { font-size: 17px; margin: 6px 0 0; }
+.prose ul, .prose ol { padding-left: 20px; display: grid; gap: 4px; }
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 10px; scroll-margin-top: 80px; }
+.q[data-score="good"] { border-left: 4px solid var(--good); }
+.q[data-score="ok"] { border-left: 4px solid var(--warn); }
+.q[data-score="bad"] { border-left: 4px solid var(--bad); }
+.q-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: baseline; }
+.q-num { font: 600 13px var(--mono); color: var(--accent); font-variant-numeric: tabular-nums; min-width: 2ch; }
+.q h3 { font-size: 17px; line-height: 1.3; margin: 0; }
+.lvl { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); white-space: nowrap; text-transform: uppercase; letter-spacing: .06em; }
+.pips { display: inline-flex; gap: 3px; }
+.pips i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.lvl[data-l="1"] .pips i:nth-child(-n+1),
+.lvl[data-l="2"] .pips i:nth-child(-n+2),
+.lvl[data-l="3"] .pips i:nth-child(-n+3),
+.lvl[data-l="4"] .pips i:nth-child(-n+4) { background: var(--accent); }
+.short { margin: 0; padding-left: calc(2ch + 12px); }
+.short b { font-weight: 600; }
+.quiz .short .ans { filter: blur(5px); cursor: pointer; user-select: none; transition: filter .15s; }
+.quiz .short .ans.revealed { filter: none; user-select: auto; cursor: auto; }
+@media (prefers-reduced-motion: reduce) { .quiz .short .ans { transition: none; } }
+details { padding-left: calc(2ch + 12px); }
+summary { cursor: pointer; color: var(--accent); font-weight: 500; font-size: 14px; list-style: none; display: inline-flex; gap: 6px; align-items: center; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "+"; font-family: var(--mono); width: 1ch; }
+details[open] > summary::before { content: "\2212"; }
+.full { display: grid; gap: 12px; margin-top: 12px; }
+.full > * { margin: 0; min-width: 0; }
+.full ul, .full ol { padding-left: 20px; display: grid; gap: 4px; }
+.box { border-radius: 8px; padding: 10px 14px; display: grid; gap: 6px; }
+.box h4 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .07em; }
+.box p, .box ul { margin: 0; }
+.box ul { padding-left: 18px; display: grid; gap: 4px; }
+.fu { background: var(--accent-soft); } .fu h4 { color: var(--accent); }
+.rf { background: var(--bad-soft); } .rf h4 { color: var(--bad); }
+.say { background: var(--good-soft); } .say h4 { color: var(--good); }
+.score { display: flex; gap: 6px; flex-wrap: wrap; padding-left: calc(2ch + 12px); }
+.score button { font: 500 12px var(--body); border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+.score button[data-s="good"][aria-pressed="true"] { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+.score button[data-s="ok"][aria-pressed="true"] { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+.score button[data-s="bad"][aria-pressed="true"] { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.empty { color: var(--muted); font-style: italic; }
+textarea { width: 100%; min-height: 120px; font: 14px/1.5 var(--body); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); resize: vertical; }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .toc { display: none; }
+  #sectionSelect { display: block; }
+}
+@media (max-width: 520px) {
+  .q-head { grid-template-columns: auto minmax(0, 1fr); }
+  .q-head .lvl { grid-column: 2; }
+  .short, details, .score { padding-left: 0; }
+}
+</style>
+
+<div class="wrap">
+  <header class="masthead">
+    <div class="eyebrow">__EYEBROW__</div>
+    <h1>__H1__</h1>
+    <p>__INTRO__</p>
+    __PLAN__
+  </header>
+</div>
+
+<div class="toolbar">
+  <div class="wrap">
+    <input type="search" id="search" placeholder="__SEARCH_PLACEHOLDER__" aria-label="Search questions">
+    <div class="chips" role="group" aria-label="Filter by level">
+      __LEVEL_CHIPS__
+    </div>
+    <select id="sectionSelect" aria-label="Jump to section"></select>
+    <button class="btn" id="toggleAll">Expand all</button>
+    __QUIZ_BUTTON__
+    <button class="btn" id="reset">Reset marks</button>
+    <div class="tally" aria-live="polite">__TALLY__</div>
+  </div>
+</div>
+
+<div class="wrap layout">
+  <nav class="toc" id="toc" aria-label="Sections"></nav>
+  <main>
+__MAIN__
+  </main>
+</div>
+
+<script>
+(function () {
+  const KEY = '__STORAGE_KEY__';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+  const save = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
+  let state = load();
+  state.scores = state.scores || {};
+
+  const qs = [...document.querySelectorAll('.q')];
+  const sections = [...document.querySelectorAll('main > section')];
+
+  // table of contents + mobile select
+  const toc = document.getElementById('toc');
+  const sel = document.getElementById('sectionSelect');
+  const head = document.createElement('div');
+  head.className = 'toc-h'; head.textContent = 'Sections';
+  toc.appendChild(head);
+  const optDefault = document.createElement('option');
+  optDefault.textContent = 'Jump to section'; optDefault.value = '';
+  sel.appendChild(optDefault);
+  sections.forEach(s => {
+    const n = s.querySelectorAll('.q').length;
+    const a = document.createElement('a');
+    a.href = '#' + s.id;
+    a.textContent = s.dataset.title;
+    if (n) { const c = document.createElement('span'); c.textContent = n; a.appendChild(c); }
+    toc.appendChild(a);
+    const o = document.createElement('option');
+    o.value = s.id; o.textContent = s.dataset.title;
+    sel.appendChild(o);
+  });
+  sel.addEventListener('change', () => { if (sel.value) document.getElementById(sel.value).scrollIntoView(); sel.value = ''; });
+
+  // scoring
+  function paint(q) {
+    const v = state.scores[q.id];
+    if (v) q.dataset.score = v; else delete q.dataset.score;
+    q.querySelectorAll('.score button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === v)));
+  }
+  function tally() {
+    const vals = Object.values(state.scores);
+    const set = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = n; };
+    set('tScored', vals.length);
+    set('tGood', vals.filter(v => v === 'good').length);
+    set('tOk', vals.filter(v => v === 'ok').length);
+    set('tBad', vals.filter(v => v === 'bad').length);
+  }
+  qs.forEach(q => {
+    paint(q);
+    q.querySelectorAll('.score button').forEach(b => b.addEventListener('click', () => {
+      if (state.scores[q.id] === b.dataset.s) delete state.scores[q.id];
+      else state.scores[q.id] = b.dataset.s;
+      save(state); paint(q); tally();
+    }));
+  });
+  tally();
+
+  // notes
+  const notes = document.getElementById('notes');
+  if (notes) {
+    notes.value = state.notes || '';
+    notes.addEventListener('input', () => { state.notes = notes.value; save(state); });
+  }
+
+  // reset with an in-page confirmation step
+  const reset = document.getElementById('reset');
+  let armed = null;
+  reset.addEventListener('click', () => {
+    if (!armed) {
+      reset.textContent = 'Click again to reset';
+      armed = setTimeout(() => { reset.textContent = 'Reset marks'; armed = null; }, 3000);
+      return;
+    }
+    clearTimeout(armed); armed = null;
+    state = { scores: {} }; save(state);
+    qs.forEach(paint); tally(); if (notes) notes.value = '';
+    reset.textContent = 'Marks cleared';
+    setTimeout(() => { reset.textContent = 'Reset marks'; }, 1500);
+  });
+
+  // filters
+  const search = document.getElementById('search');
+  const chips = [...document.querySelectorAll('.chip')];
+  function applyFilters() {
+    const term = search.value.trim().toLowerCase();
+    const levels = chips.filter(c => c.getAttribute('aria-pressed') === 'true').map(c => c.dataset.level);
+    qs.forEach(q => {
+      const okLevel = levels.includes(q.dataset.level);
+      const okText = !term || q.textContent.toLowerCase().includes(term);
+      q.hidden = !(okLevel && okText);
+    });
+    sections.forEach(s => {
+      const list = s.querySelectorAll('.q');
+      if (!list.length) return;
+      const visible = [...list].some(q => !q.hidden);
+      let empty = s.querySelector('.empty');
+      if (!visible && !empty) {
+        empty = document.createElement('p'); empty.className = 'empty';
+        empty.textContent = 'No questions in this section match the current filters.';
+        s.querySelector('.qs').appendChild(empty);
+      }
+      if (empty) empty.hidden = visible;
+    });
+  }
+  search.addEventListener('input', applyFilters);
+  chips.forEach(c => c.addEventListener('click', () => {
+    c.setAttribute('aria-pressed', String(c.getAttribute('aria-pressed') !== 'true'));
+    applyFilters();
+  }));
+
+  // expand / collapse all
+  const toggle = document.getElementById('toggleAll');
+  toggle.addEventListener('click', () => {
+    const all = document.querySelectorAll('.q details');
+    const open = [...all].some(d => !d.open);
+    all.forEach(d => d.open = open);
+    toggle.textContent = open ? 'Collapse all' : 'Expand all';
+  });
+
+  // quiz mode (self-study): blur short answers until clicked
+  const quiz = document.getElementById('quiz');
+  if (quiz) {
+    const root = document.querySelector('main');
+    const setQuiz = (on) => {
+      root.classList.toggle('quiz', on);
+      quiz.setAttribute('aria-pressed', String(on));
+      if (!on) document.querySelectorAll('.short .ans.revealed').forEach(a => a.classList.remove('revealed'));
+      if (on) document.querySelectorAll('.q details[open]').forEach(d => d.open = false);
+    };
+    setQuiz(!!state.quiz);
+    quiz.addEventListener('click', () => { state.quiz = !state.quiz; save(state); setQuiz(state.quiz); });
+    document.querySelectorAll('.short .ans').forEach(a => {
+      a.setAttribute('tabindex', '0');
+      const reveal = () => { if (root.classList.contains('quiz')) a.classList.add('revealed'); };
+      a.addEventListener('click', reveal);
+      a.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); reveal(); } });
+    });
+  }
+})();
+</script>
+
+__ASK__

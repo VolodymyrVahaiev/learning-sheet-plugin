@@ -1,0 +1,144 @@
+{
+  "title": "Angular Middle Interview Guide",
+  "description": "Angular interview questions from basic to senior, with answers, follow-ups, red flags and scoring.",
+  "mode": "interviewer",
+  "palette": "teal",
+  "eyebrow": "Interviewer sheet · Angular middle developer",
+  "intro": "Questions ordered from basic to senior within each part. Each has a short answer to listen for, a full answer, a follow-up and red flags. Mark each answer as you go; marks stay in this browser only.",
+  "plan": [
+    [
+      "5 min",
+      "intro and their project"
+    ],
+    [
+      "15 min",
+      "RxJS and signals"
+    ],
+    [
+      "10 min",
+      "code review task"
+    ]
+  ],
+  "search_placeholder": "Search questions, e.g. OnPush, switchMap",
+  "storage_key": "angular-middle-interview-sample",
+  "ask": {
+    "audience": "a middle Angular developer, as the interviewer",
+    "starters": [
+      "What would a strong answer add?",
+      "Give me a harder follow-up",
+      "Show it in code"
+    ]
+  },
+  "primer": {
+    "nav": "Primer",
+    "title": "Primer: read before the interview",
+    "lede": "Background for you as the interviewer.",
+    "blocks": [
+      {
+        "h": "Where signals fit"
+      },
+      {
+        "table": {
+          "head": [
+            "Use case",
+            "API"
+          ],
+          "rows": [
+            [
+              "Local UI state",
+              "`signal()`"
+            ],
+            [
+              "Derived values",
+              "`computed()`"
+            ],
+            [
+              "Streams over time",
+              "RxJS, then `toSignal()`"
+            ]
+          ]
+        }
+      },
+      "Signals give three things: no subscriptions to manage, glitch-free derived values, and fine-grained change detection."
+    ]
+  },
+  "sections": [
+    {
+      "id": "rx",
+      "nav": "RxJS",
+      "title": "RxJS",
+      "lede": "Still used for HttpClient, router events and form `valueChanges`.",
+      "questions": [
+        {
+          "id": "leaks",
+          "title": "How do you prevent memory leaks with subscriptions?",
+          "level": 2,
+          "short": "`async` pipe, `toSignal()`, `takeUntilDestroyed()`, `take(1)`. HTTP completes on its own; the risky ones are long-lived streams like `interval` and `valueChanges`.",
+          "body": [
+            {
+              "code": "constructor() {\n  this.filters.valueChanges\n    .pipe(takeUntilDestroyed())\n    .subscribe(f => this.save(f));\n}"
+            },
+            "Put `takeUntilDestroyed` **last** in the pipe, so operators after it can't keep inner subscriptions alive."
+          ],
+          "followup": "\"Where can you call `takeUntilDestroyed()` without arguments?\" Only in an injection context; otherwise pass `DestroyRef`.",
+          "pitfalls": [
+            "\"Angular unsubscribes everything automatically.\"",
+            "\"The main leak is HTTP calls.\""
+          ]
+        },
+        {
+          "id": "flattening",
+          "title": "`switchMap` vs `mergeMap` vs `concatMap` vs `exhaustMap`",
+          "level": 3,
+          "short": "They differ in concurrency: switch cancels the previous inner observable, merge runs in parallel, concat queues, exhaust ignores new values while busy.",
+          "body": [
+            {
+              "ul": [
+                "**switchMap:** search, route param → load",
+                "**mergeMap:** independent uploads",
+                "**concatMap:** ordered saves",
+                "**exhaustMap:** submit button"
+              ]
+            },
+            "Leaks here are covered in [[q:leaks]]."
+          ],
+          "model_answer": "They all map a value to an inner observable and flatten it. I pick by what should happen when a new value arrives mid-request: cancel it, run in parallel, queue it, or ignore it.",
+          "followup": "\"Where does `catchError` go in a search stream?\" Inside the inner pipe, or one error completes the outer stream.",
+          "pitfalls": "Nested subscribes; `switchMap` for POST requests."
+        }
+      ]
+    }
+  ],
+  "practice": {
+    "nav": "Code review task",
+    "title": "Code review task: what's wrong here?",
+    "lede": "Show a snippet and ask the candidate to find and fix the problem.",
+    "items": [
+      {
+        "title": "catchError in the wrong place",
+        "code": "filters$.pipe(\n  switchMap(f => this.api.list(f)),\n  catchError(() => of([])),\n).subscribe(rows => this.rows = rows);",
+        "expect": "After one failed request the outer stream completes and filtering stops. Move `catchError` inside the `switchMap`."
+      }
+    ]
+  },
+  "scoring": {
+    "lede": "How to read the marks.",
+    "rows": [
+      [
+        "Junior",
+        "Definitions only, no trade-offs."
+      ],
+      [
+        "**Solid middle**",
+        "Explains why, gives real examples, knows modern APIs."
+      ],
+      [
+        "Senior",
+        "Answers follow-ups unprompted, talks about architecture and trade-offs."
+      ]
+    ],
+    "blocks": [
+      "The flattening operators question, [[q:flattening]], quickly shows hands-on RxJS experience."
+    ]
+  }
+}

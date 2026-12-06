@@ -1,0 +1,13 @@
+{
+  "name": "learning-sheet",
+  "owner": {
+    "name": "Volodymyr Vahaiev"
+  },
+  "plugins": [
+    {
+      "name": "learning-sheet",
+      "source": "./",
+      "description": "Interactive interview and study sheets for any technology, with Ask Claude answering in the context of the topic."
+    }
+  ]
+}

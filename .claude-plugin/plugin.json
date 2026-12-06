@@ -1,0 +1,5 @@
+{
+  "name": "learning-sheet",
+  "version": "0.2.0",
+  "description": "Builds an interactive interview or study sheet as an HTML page for any technology (Angular, React, C#/.NET, Azure, AWS, Node, SQL, Kubernetes, system design, ...). Each sheet has 10–45 questions ordered by difficulty, short and full answers, follow-ups, red flags or common mistakes, code examples, a code review task, a primer, and scoring or self-check buttons. Use this skill whenever the user wants to prepare for a technical interview (as the interviewer or the candidate), asks for interview qu"
+}

@@ -1,0 +1,228 @@
+<style>
+.ask-card{justify-self:start;margin-left:calc(2ch + 12px);font:500 12px var(--body);border:1px dashed var(--accent);background:transparent;color:var(--accent);border-radius:6px;padding:3px 10px;cursor:pointer}
+#askSel{position:fixed;z-index:30;font:600 13px var(--body);background:var(--accent);color:var(--surface);border:0;border-radius:999px;padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer;min-height:36px}
+#askFab{position:fixed;right:16px;bottom:16px;z-index:25;font:600 13px var(--body);background:var(--surface);color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:10px 16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+#askSheet{position:fixed;inset:auto 0 0 0;z-index:40;max-height:78vh;display:grid;grid-template-rows:auto 1fr auto;background:var(--surface);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.2);max-width:860px;margin-inline:auto}
+#askSheet[hidden],#askSel[hidden],#askFab[hidden]{display:none}
+.ask-head{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:14px 18px 8px;border-bottom:1px solid var(--line)}
+.ask-head b{font-size:15px}.ask-ctx{font-size:12px;color:var(--muted);display:block;margin-top:2px}
+.ask-body{overflow:auto;padding:12px 18px;display:grid;gap:12px;align-content:start}
+.ask-q{justify-self:end;max-width:85%;background:var(--accent-soft);border-radius:12px;padding:8px 12px;font-size:14px;white-space:pre-wrap}
+.ask-a{font-size:14.5px;line-height:1.6}.ask-a p{margin:0 0 8px}.ask-a pre{margin:6px 0}.ask-a ul{margin:0 0 8px;padding-left:20px}
+.ask-quote{border-left:3px solid var(--accent);padding:2px 10px;color:var(--muted);font-size:13px;white-space:pre-wrap}
+.ask-foot{display:grid;gap:8px;padding:10px 18px 14px;border-top:1px solid var(--line)}
+.ask-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ask-row input{flex:1 1 220px;font:16px var(--body);padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.ask-starters{display:flex;gap:6px;flex-wrap:wrap}
+.ask-starters button{font:500 12px var(--body);border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:3px 10px;cursor:pointer}
+.ask-starters button:hover{border-color:var(--accent);color:var(--accent)}
+.ask-note{font-size:12px;color:var(--muted)}
+.ask-saved{border:1px dashed var(--accent);border-radius:10px;padding:10px 12px;display:grid;gap:6px;font-size:14px}
+.ask-saved h4{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
+.ask-saved .x{justify-self:start;font-size:12px;background:none;border:0;color:var(--muted);cursor:pointer;padding:0;text-decoration:underline}
+@media (max-width:520px){.ask-card{margin-left:0}}
+@media print{.ask-card,#askSel,#askFab,#askSheet{display:none}}
+</style>
+<script type="application/json" id="askConfig">__ASK_CONFIG__</script>
+<button id="askSel" type="button" hidden>Ask Claude</button>
+<button id="askFab" type="button">Ask Claude</button>
+<aside id="askSheet" role="dialog" aria-label="Ask Claude" hidden>
+  <div class="ask-head"><div><b>Ask Claude</b><span class="ask-ctx" id="askCtx"></span></div><button class="btn" id="askClose" type="button">Close</button></div>
+  <div class="ask-body" id="askBody" aria-live="polite"></div>
+  <div class="ask-foot">
+    <div class="ask-starters" id="askStarters"></div>
+    <form class="ask-row" id="askForm"><input id="askInput" placeholder="Ask anything about this part, e.g. show it in code" autocomplete="off"><button class="btn" type="submit" id="askSend">Send</button></form>
+    <div class="ask-row">
+      <button class="btn" id="askSave" type="button" disabled>Save answer to this card</button>
+      <button class="btn" id="askUpdate" type="button" disabled>Copy as a sheet update request</button>
+      <span class="ask-note" id="askNote"></span>
+    </div>
+  </div>
+</aside>
+<script>
+{
+  const STORE = '__STORAGE_KEY__-asks';
+  const $ = id => document.getElementById(id);
+  let cfg = {};
+  try { cfg = JSON.parse($('askConfig').textContent) || {}; } catch (e) {}
+  const squash = s => String(s || '').replace(/\s+/g, ' ').trim();
+  const TITLE = squash(document.querySelector('h1')?.textContent) || document.title;
+  const EYEBROW = squash(document.querySelector('.eyebrow')?.textContent);
+  const INTRO = squash(document.querySelector('.masthead p')?.textContent);
+  const OUTLINE = [...document.querySelectorAll('main > section')].map(s => s.dataset.title).filter(Boolean).join(' · ');
+  const PRIMER = (document.getElementById('primer')?.innerText || '').replace(/\s+\n/g, '\n').slice(0, 5000);
+  const STARTERS = Array.isArray(cfg.starters) && cfg.starters.length ? cfg.starters
+    : ['Explain it more simply', 'Show it in code', 'What is a common mistake here?', 'Quiz me on this'];
+
+  const sel = $('askSel'), fab = $('askFab'), sheet = $('askSheet'), body = $('askBody');
+  let sample = null, turns = [], card = null, quote = '', busy = false, ctrl = null;
+
+  const loadNotes = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } };
+  const saveNotes = n => { try { localStorage.setItem(STORE, JSON.stringify(n)); } catch (e) {} };
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  function md(text) {
+    const out = [];
+    String(text).split(/```[a-zA-Z#+-]*\n?/).forEach((part, i) => {
+      if (i % 2) { out.push('<pre><code>' + esc(part.replace(/\n$/, '')) + '</code></pre>'); return; }
+      part.split(/\n{2,}/).forEach(p => {
+        if (!p.trim()) return;
+        const lines = p.split('\n').filter(l => l.trim());
+        if (lines.every(l => /^\s*([-*]|\d+\.)\s/.test(l)))
+          out.push('<ul>' + lines.map(l => '<li>' + inline(l.replace(/^\s*([-*]|\d+\.)\s/, '')) + '</li>').join('') + '</ul>');
+        else out.push('<p>' + lines.map(inline).join('<br>') + '</p>');
+      });
+    });
+    return out.join('');
+  }
+
+  const cardOf = node => (node && node.nodeType === 1 ? node : node?.parentElement)?.closest('article.q, section');
+  const cardLabel = c => c ? (squash(c.querySelector('h3, h2')?.textContent) || 'this part') : 'the whole sheet';
+  const cardText = c => {
+    if (!c) return '';
+    const copy = c.cloneNode(true);
+    copy.querySelectorAll('.ask-card, .ask-saved, .score, textarea, script, style').forEach(x => x.remove());
+    copy.querySelectorAll('details').forEach(d => d.setAttribute('open', ''));
+    return copy.textContent.replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim().slice(0, 7000);
+  };
+
+  function prompt(question) {
+    const who = cfg.audience ? `The reader is ${cfg.audience}. ` : '';
+    return `You are a patient senior tutor helping someone work through a study sheet titled "${TITLE}"`
+      + (EYEBROW ? ` (${EYEBROW})` : '') + `. ${who}`
+      + `Answer in the context of this sheet's topic, in plain, direct English: start with the direct answer in one or two sentences, `
+      + `then explain why, then one short example only if it helps. Use what the sheet says plus well-established knowledge of the topic; `
+      + `if the sheet does not cover something, or you are not sure a detail is current, say so rather than guessing. `
+      + `Keep it under ${cfg.max_words || 250} words. Markdown: **bold**, \`code\`, fenced code, "- " lists only; no headings or tables.`
+      + (cfg.instructions ? `\n\nExtra guidance from the sheet's author: ${cfg.instructions}` : '')
+      + (INTRO ? `\n\nWHAT THE SHEET IS FOR: ${INTRO}` : '')
+      + (OUTLINE ? `\nSECTIONS: ${OUTLINE}` : '')
+      + (PRIMER && card?.id !== 'primer' ? `\n\nPRIMER (background the sheet gives):\n"""\n${PRIMER}\n"""` : '')
+      + (card ? `\n\nPART OF THE SHEET THE READER IS ON (${cardLabel(card)}):\n"""\n${cardText(card)}\n"""` : '')
+      + (quote ? `\n\nTHE READER SELECTED THIS TEXT:\n"""\n${quote}\n"""` : '')
+      + `\n\nQUESTION: ${question}`;
+  }
+
+  function bubble(cls, html) { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; body.append(d); body.scrollTop = body.scrollHeight; return d; }
+
+  async function copyFallback(question) {
+    const history = turns.map(t => (t.role === 'user' ? 'Me: ' : 'Claude: ') + t.content).join('\n\n');
+    const text = history ? prompt('(see conversation)') + '\n\nCONVERSATION SO FAR:\n' + history + '\n\nNEW QUESTION: ' + question : prompt(question);
+    bubble('ask-q', esc(question));
+    try {
+      await navigator.clipboard.writeText(text);
+      bubble('ask-a', '<p class="ask-note">This view cannot reach Claude itself, so your question and this part of the sheet were copied. '
+        + '<a href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude</a> and paste it there.</p>');
+    } catch (e) {
+      bubble('ask-a', '<p class="ask-note">Copy was blocked by the browser. Publish the sheet as a Claude artifact to ask in place.</p>');
+    }
+  }
+
+  async function ask(question) {
+    if (busy) return;
+    if (!sample) { copyFallback(question); return; }
+    busy = true; $('askSend').disabled = true; $('askSave').disabled = $('askUpdate').disabled = true; $('askNote').textContent = '';
+    bubble('ask-q', esc(question));
+    const a = bubble('ask-a', '<p class="ask-note">Thinking…</p>');
+    turns.push({ role: 'user', content: turns.length ? question : prompt(question) });
+    ctrl = new AbortController();
+    try {
+      const r = await sample(turns, { onText: ({ text }) => { a.innerHTML = md(text); body.scrollTop = body.scrollHeight; }, signal: ctrl.signal, cache: false, modelTier: cfg.model_tier || 'default' });
+      a.innerHTML = md(r.text) + (r.truncated ? '<p class="ask-note">(cut short)</p>' : '');
+      turns.push({ role: 'assistant', content: r.text });
+      $('askSave').disabled = $('askUpdate').disabled = false;
+    } catch (e) {
+      turns.pop();
+      a.innerHTML = '<p class="ask-note">' + esc(e?.code === 'rate_limited' ? 'Too many questions at once; wait a minute and try again.'
+        : e?.code === 'not_granted' ? 'Claude is off for this page. Allow it from the page’s permissions and reload.'
+        : e?.name === 'AbortError' ? 'Stopped.' : 'Claude could not answer: ' + (e?.message || 'unknown error')) + '</p>';
+    } finally { busy = false; $('askSend').disabled = false; }
+  }
+
+  function open(fromSelection) {
+    turns = []; body.replaceChildren();
+    $('askCtx').textContent = 'About: ' + cardLabel(card);
+    if (quote) bubble('ask-quote', esc(quote));
+    if (!sample) $('askNote').textContent = 'Claude is not reachable from this view: Send copies a ready prompt instead.';
+    else $('askNote').textContent = '';
+    sheet.hidden = false; sel.hidden = true;
+    if (fromSelection) ask(`Explain "${quote.slice(0, 200)}" in this context.`);
+    else $('askInput').focus();
+  }
+  function close() { ctrl?.abort(); sheet.hidden = true; }
+
+  STARTERS.forEach(s => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = s;
+    b.onclick = () => ask(s);
+    $('askStarters').append(b);
+  });
+
+  document.querySelectorAll('article.q').forEach(q => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ask-card'; b.textContent = 'Ask Claude about this';
+    b.onclick = () => { card = q; quote = ''; open(false); };
+    q.append(b);
+  });
+
+  function renderSaved() {
+    const notes = loadNotes();
+    document.querySelectorAll('.ask-saved').forEach(n => n.remove());
+    Object.entries(notes).forEach(([id, list]) => {
+      const host = document.getElementById(id);
+      if (!host || !list.length) return;
+      const box = document.createElement('div'); box.className = 'ask-saved';
+      box.innerHTML = '<h4>Your notes from Claude</h4>';
+      list.forEach((n, i) => {
+        const item = document.createElement('div');
+        item.innerHTML = (n.q ? '<div class="ask-note">' + esc(n.q) + '</div>' : '') + '<div class="ask-a">' + md(n.a) + '</div>';
+        const x = document.createElement('button'); x.className = 'x'; x.type = 'button'; x.textContent = 'Remove';
+        x.onclick = () => { const all = loadNotes(); all[id].splice(i, 1); saveNotes(all); renderSaved(); };
+        item.append(x); box.append(item);
+      });
+      const askBtn = host.querySelector(':scope > .ask-card');
+      if (askBtn) host.insertBefore(box, askBtn); else host.append(box);
+    });
+  }
+
+  $('askSave').onclick = () => {
+    const last = turns.filter(t => t.role === 'assistant').at(-1); if (!last) return;
+    const firstQ = turns[0] ? (quote ? `“${quote.slice(0, 160)}”` : squash(turns[0].content.split('QUESTION: ').at(-1)).slice(0, 160)) : '';
+    const id = card?.id || 'primer';
+    const all = loadNotes(); (all[id] ||= []).push({ q: firstQ, a: last.content, at: new Date().toLocaleString() });
+    saveNotes(all); renderSaved(); $('askNote').textContent = 'Saved under the card, in this browser only.';
+  };
+  $('askUpdate').onclick = async () => {
+    const last = turns.filter(t => t.role === 'assistant').at(-1); if (!last) return;
+    const req = `Update the learning sheet "${TITLE}" (content.json, keep storage_key and ids), card: ${cardLabel(card)}.\n`
+      + (quote ? `Selected text: "${quote}"\n` : '') + `Add or clarify, based on this answer:\n${last.content}`;
+    try { await navigator.clipboard.writeText(req); $('askNote').textContent = 'Copied. Paste it to Claude in the chat to rebuild the sheet.'; }
+    catch (e) { $('askNote').textContent = 'Copy was blocked by the browser.'; }
+  };
+  $('askForm').onsubmit = e => { e.preventDefault(); const v = $('askInput').value.trim(); if (v) { $('askInput').value = ''; ask(v); } };
+  $('askClose').onclick = close;
+  sheet.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  sel.addEventListener('mousedown', e => e.preventDefault());
+  sel.onclick = () => open(true);
+  fab.onclick = () => { card = null; quote = ''; open(false); };
+
+  let timer = 0;
+  document.addEventListener('selectionchange', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const s = getSelection(), t = s?.toString().trim() || '';
+      const node = s?.anchorNode;
+      const el = node && (node.nodeType === 1 ? node : node.parentElement);
+      if (!s?.rangeCount || t.length < 2 || !el?.closest('main') || el.closest('input, textarea, button, #askSheet')) { sel.hidden = true; return; }
+      card = cardOf(node); quote = t.slice(0, 1500);
+      const r = s.getRangeAt(0).getBoundingClientRect();
+      sel.hidden = false;
+      sel.style.top = Math.min(innerHeight - 48, Math.max(8, r.bottom + 8)) + 'px';
+      sel.style.left = Math.min(innerWidth - sel.offsetWidth - 12, Math.max(12, r.left)) + 'px';
+    }, 250);
+  });
+  addEventListener('scroll', () => { sel.hidden = true; }, { passive: true });
+
+  renderSaved();
+  if (window.claude?.use) window.claude.use('sample').then(s => { sample = s || null; }).catch(() => {});
+}
+</script>
