@@ -2,5 +2,7 @@
   "name": "learning-sheet",
   "version": "0.3.0",
   "license": "MIT",
-  "description": "Builds interactive interview and study sheets (HTML) for any technology: questions by difficulty, short and full answers, follow-ups, a primer, scoring, and an Ask Claude panel that answers in the context of the sheet."
+  "description": "Builds interactive interview and study sheets (HTML) for any technology: questions by difficulty, short and full answers, follow-ups, a primer, scoring, and an Ask Claude panel that answers in the context of the sheet.",
+  "homepage": "https://github.com/VolodymyrVahaiev/learning-sheet-plugin",
+  "repository": "https://github.com/VolodymyrVahaiev/learning-sheet-plugin"
 }

@@ -14,7 +14,7 @@ Ask Claude for a sheet in plain words, for example *"I have a React interview on
 In Claude Code:
 
 ```
-/plugin marketplace add <git URL or local path of this repository>
+/plugin marketplace add VolodymyrVahaiev/learning-sheet-plugin
 /plugin install learning-sheet@learning-sheet
 ```
 
