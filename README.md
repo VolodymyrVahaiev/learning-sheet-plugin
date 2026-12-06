@@ -1,5 +1,7 @@
 # learning-sheet
 
+![A study sheet: expand a card, mark it, then ask Claude for a KQL query about it](docs/demo.gif)
+
 A Claude skill that builds an interactive interview or study sheet for any technology: React, C#/.NET, Azure, SQL, Kubernetes, system design, or your own codebase.
 
 Ask Claude for a sheet in plain words, for example *"I have a React interview on Friday, make me a study sheet"* or *"I'm interviewing a senior .NET developer tomorrow"*. You get one HTML page with:
