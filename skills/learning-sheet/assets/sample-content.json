@@ -2,6 +2,9 @@
   "title": "Angular Middle Interview Guide",
   "description": "Angular interview questions from basic to senior, with answers, follow-ups, red flags and scoring.",
   "mode": "interviewer",
+  "usage": {
+    "show": false
+  },
   "palette": "teal",
   "eyebrow": "Interviewer sheet · Angular middle developer",
   "intro": "Questions ordered from basic to senior within each part. Each has a short answer to listen for, a full answer, a follow-up and red flags. Mark each answer as you go; marks stay in this browser only.",

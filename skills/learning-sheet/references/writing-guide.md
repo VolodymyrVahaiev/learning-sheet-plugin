@@ -15,6 +15,8 @@ What makes a sheet useful: it separates people who have done the work from peopl
 
 Write the follow-up **with its expected answer** in the same string: `"\"Why not X?\" Because ..."`. An interviewer who isn't an expert in the topic needs the answer right there.
 
+For questions built on a situation, see [scenario-questions.md](scenario-questions.md).
+
 ## Levels
 
 | Level | Label | What it tests | Example (React) |

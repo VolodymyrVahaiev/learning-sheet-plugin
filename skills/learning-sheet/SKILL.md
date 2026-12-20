@@ -28,7 +28,7 @@ If the working directory is a project in this technology, skim its manifest (pac
 
 ### 2. Plan the outline
 
-Read `references/writing-guide.md` (how to write each question, levels, mode differences, accuracy rules) and the matching part of `references/topic-maps.md`. Then decide:
+Read `references/writing-guide.md` (how to write each question, levels, mode differences, accuracy rules) and the matching part of `references/topic-maps.md`. For a certification, a study sheet, or any sheet with scenarios, also read `references/scenario-questions.md`: the question pattern, the families of tempting wrong answers, and a fairness check. Then decide:
 - the sections (primer, fundamentals, 3–5 core topics, job scenarios if there's a job description, quality, practice, scoring);
 - the questions per section, ordered from easier to harder;
 - what goes in the primer: the user's explicit learning asks ("explain the main benefits", "where signals fit"), a "what changed" table if relevant.
@@ -37,7 +37,7 @@ If this conversation already covered topics in depth, reuse those explanations a
 
 ### 3. Write the content JSON
 
-Follow `references/content-format.md` exactly. If the user wants the sheet in another language, write the content in that language and set `lang` and `labels` (see the Labels section there). `assets/sample-content.json` is a small complete example to copy the structure from.
+Follow `references/content-format.md` exactly. If the user wants the sheet in another language, write the content in that language and set `lang` and `labels` (see the Labels section there). Copy the structure from one example, and read only the one that fits: `assets/example-study-sheet.json` (study mode, 12 scenario questions about building with Claude, at the quality to aim for) or `assets/sample-content.json` (interviewer mode, short). Take the structure, not the topics. Set `usage` aside: the examples hide it, a real sheet gets it in step 5b.
 
 Save it where the user can find it again, so the sheet can be updated later: `~/learning-sheets/<slug>/content.json` (for example `~/learning-sheets/react-middle-interview/content.json`), unless the user names another folder. Tell the user the path at the end.
 

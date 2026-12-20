@@ -1,0 +1,474 @@
+{
+ "title": "AI Architect Study Sheet",
+ "description": "Scenario questions on designing reliable systems with Claude: agents, rules, tools, context and cost.",
+ "mode": "study",
+ "palette": "indigo",
+ "storage_key": "ai-architect-study-example",
+ "eyebrow": "Study sheet · Building with Claude · Middle developer",
+ "intro": "Each question describes a system, a rule it must follow and something that goes wrong. Decide what you would change before you open the answer. These are practice questions, not official exam questions.",
+ "plan": [
+  [
+   "Day 1",
+   "primer, agents"
+  ],
+  [
+   "Day 2",
+   "rules and safety"
+  ],
+  [
+   "Day 3",
+   "tools and output"
+  ],
+  [
+   "Day 4",
+   "context, cost, practice"
+  ]
+ ],
+ "search_placeholder": "Search, e.g. refund, cache, subagent",
+ "ask": {
+  "audience": "a developer who has called an LLM API but has not run an agent in production",
+  "instructions": "Ask scenario questions: a system, a constraint and a symptom. After each answer, say which tempting fix fails and why. Never present a question as an official exam question.",
+  "starters": [
+   "Quiz me on this",
+   "Why does the tempting fix fail?",
+   "Show it in code",
+   "Change one condition and ask again"
+  ]
+ },
+ "primer": {
+  "nav": "Primer",
+  "title": "Primer: four rules that answer most questions",
+  "lede": "Read this first. Most scenarios break one of these rules.",
+  "blocks": [
+   {
+    "table": {
+     "head": [
+      "Rule",
+      "Typical symptom"
+     ],
+     "rows": [
+      [
+       "**Enforce in code what must always hold.** A prompt changes how often, not whether.",
+       "It **occasionally** breaks a limit"
+      ],
+      [
+       "**Put a limit on every loop and retry.** Decide what happens when it is reached.",
+       "A run makes 140 calls overnight"
+      ],
+      [
+       "**Say clearly what failed.** The model can only react to what it sees.",
+       "\"Your order doesn't exist\" during an outage"
+      ],
+      [
+       "**Choose the smallest design that works.** One call, then a workflow, then an agent.",
+       "Slow, expensive, hard to test"
+      ]
+     ]
+    }
+   },
+   {
+    "h": "Words used in this sheet"
+   },
+   {
+    "ul": [
+     "**Tool:** a function the model can ask for. Your code runs it and returns the result.",
+     "**Agent:** a loop in which the model chooses the next step. **Workflow:** your code chooses the steps.",
+     "**Context window:** everything the model sees in one request: instructions, tools, history and the answer.",
+     "**Prompt cache:** the API reuses the unchanged beginning of a prompt, which is cheaper and faster."
+    ]
+   },
+   {
+    "h": "How to read a question"
+   },
+   "Find the system, the constraint and the symptom. Name the rule that is broken, then look for the smallest change that fixes the cause."
+  ]
+ },
+ "sections": [
+  {
+   "id": "agents",
+   "nav": "Agents",
+   "title": "Agents and workflows",
+   "lede": "When to let the model choose the next step, and how to keep that under control.",
+   "questions": [
+    {
+     "id": "agent-loop",
+     "title": "What does your code do in one turn of an agent loop?",
+     "level": 1,
+     "short": "It calls the model, runs the tools the model asked for, sends the results back and repeats until the model gives a final answer.",
+     "body": [
+      {
+       "ol": [
+        "Call the model with the messages and the tools.",
+        "Check `stop_reason`.",
+        "On `tool_use`: run each tool and send all results back in one user message.",
+        "On `end_turn`: the text is the final answer."
+       ]
+      },
+      "Check `stop_reason` before you read the content. `max_tokens` means the answer was cut off, and `refusal` means the request was declined."
+     ],
+     "model_answer": "The model never runs anything itself. It asks for a tool, my code runs it and returns the result, and we repeat until it stops asking. I look at the stop reason first, because it tells me what the content means.",
+     "followup": "\"The model asks for three tools at once and one fails. What do you send back?\" All three results in one message, with the failed one marked `is_error: true`.",
+     "pitfalls": [
+      "\"The model calls our API directly.\" Only your code does, which is why your code can check every call.",
+      "Reading the first text block without checking why the model stopped."
+     ]
+    },
+    {
+     "id": "agent-or-call",
+     "title": "A team wants an agent that reads the invoice number and date from 5,000 PDFs every night. What do you recommend?",
+     "level": 2,
+     "short": "No agent: one structured-output call per PDF, sent as a batch. The steps are known in advance and nobody is waiting.",
+     "body": [
+      {
+       "table": {
+        "head": [
+         "Situation",
+         "Design"
+        ],
+        "rows": [
+         [
+          "One step, known input and output",
+          "One model call"
+         ],
+         [
+          "Several steps, known order",
+          "Workflow: your code runs the steps"
+         ],
+         [
+          "The steps depend on what is found",
+          "Agent"
+         ]
+        ]
+       }
+      },
+      "An agent adds cost, time and new ways to fail. It pays off only when the next step can't be known in advance. Here every PDF needs the same single step, and a batch API costs less because the result can wait until morning."
+     ],
+     "model_answer": "I'd ask whether the steps are known. Here they are: read one file, return two fields. So I'd make one call per file with a fixed schema and batch them. I'd keep agents for work where the path depends on what we find.",
+     "followup": "\"Now some PDFs refer to a contract that must be found and compared. Does the answer change?\" A little: add a step that finds the contract. It is still a workflow, because the order of steps is known.",
+     "pitfalls": [
+      "\"An agent is more flexible.\" Flexibility you don't need is only cost and risk.",
+      "\"One large prompt with all the PDFs.\" One bad file spoils the run, and quality drops."
+     ]
+    },
+    {
+     "id": "loop-cap",
+     "title": "An agent's search tool kept failing overnight, and one conversation made 140 model calls. The loop runs while `stop_reason` is `tool_use`. What do you add first?",
+     "level": 2,
+     "short": "A step limit in code, with a defined path when it is reached, such as handing the case to a person.",
+     "body": [
+      {
+       "code": "MAX_STEPS = 12\n\nfor step in range(MAX_STEPS):\n    response = call_model(messages)\n    if response.stop_reason != \"tool_use\":\n        return finish(response)\n    messages += run_tools(response)\n\nreturn escalate(messages, reason=\"step limit reached\")"
+      },
+      "The limit must be outside the model. The second half matters as much: without a defined path, the user gets silence or a half-finished answer."
+     ],
+     "model_answer": "I put a hard cap in the loop and decide what happens when we hit it, usually an escalation with what was tried. Then I look at why the tool failed. The cap comes first because it protects us from every cause, not only this one.",
+     "followup": "\"What number do you choose?\" Look at successful runs, take a high but normal step count, add some room, and log every run that reaches the cap.",
+     "pitfalls": [
+      "\"Tell the model to stop after three failures.\" It may follow this, but nothing stops the loop when it doesn't.",
+      "\"Use a better model.\" The loop is still unlimited."
+     ]
+    },
+    {
+     "id": "subagent-brief",
+     "title": "A research agent sends subtopics to subagents. They return results for the wrong region because they \"don't know what the user wanted\". What do you change?",
+     "level": 3,
+     "short": "Give each subagent a short, complete brief: goal, scope, region, dates and output format. It sees only what you send.",
+     "body": [
+      {
+       "code": "Goal: find ways to lower LLM hosting cost.\nScope: EU regions only, sources from the last 12 months.\nNot in scope: training cost (another subagent covers it).\nReturn: status, up to 5 findings, each with a source id, open questions."
+      },
+      "A subagent starts with an empty context. That is useful: it spends its own window on reading and returns a short result. \"Not in scope\" prevents two subagents from doing the same work, and a fixed result format lets the coordinator compare the answers."
+     ],
+     "model_answer": "The subagent isn't wrong, it was never told. I'd write the constraints into the brief, including what is out of scope and the result format. I wouldn't send the whole conversation, because then every subagent pays for reading it and has to guess what matters.",
+     "followup": "\"One subagent's source is down. What should it return?\" An error status with what it tried, so the report can name the gap instead of looking complete.",
+     "pitfalls": [
+      "\"Pass the full conversation to every subagent.\" More cost, and the important lines are lost in it.",
+      "\"Let the subagents talk to each other.\" It hides the real problem: an incomplete brief."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rules",
+   "nav": "Rules and safety",
+   "title": "Rules, approvals and escalation",
+   "lede": "What may depend on the model's judgement, and what may not.",
+   "questions": [
+    {
+     "id": "refund-cap",
+     "title": "A support agent's prompt says \"Never refund more than 200 EUR\". It sometimes refunds 300 EUR when customers insist. What do you change?",
+     "level": 2,
+     "short": "Check the limit in the `issue_refund` handler and return an error that tells the agent to escalate.",
+     "body": [
+      {
+       "code": "def issue_refund(order_id, amount):\n    if amount > 200:\n        return error(\"Over the 200 EUR limit. Call escalate_to_human.\")\n    return payments.refund(order_id, amount)"
+      },
+      "The word **sometimes** is the clue: the rule is followed most of the time. A prompt can't turn \"most of the time\" into \"always\"; code can. The error message matters too, because it tells the model what to do next."
+     ],
+     "model_answer": "A money limit must hold every time, so it belongs in the code that moves the money. I keep the rule in the prompt as well, so the agent explains it politely, but the handler is what enforces it.",
+     "followup": "\"The limit now depends on the customer's country. Where does the rule live?\" Still in the handler. It reads the country from your data, not from the model.",
+     "pitfalls": [
+      "\"Write it in capitals and add IMPORTANT.\" It lowers the rate and guarantees nothing.",
+      "\"Add examples of refusing.\" Still guidance, with the same weakness."
+     ]
+    },
+    {
+     "id": "verified-flag",
+     "title": "`issue_refund` has a parameter `customer_verified`. The model sets it to true when a caller says \"I'm the owner, just do it\". What do you change?",
+     "level": 3,
+     "short": "Remove the parameter. The handler reads a flag that only `verify_customer` can set.",
+     "body": [
+      {
+       "code": "def verify_customer(session, code):\n    session.verified = check_code(session.customer_id, code)\n\ndef issue_refund(session, order_id, amount):\n    if not session.verified:\n        return error(\"Not verified. Call verify_customer first.\")"
+      },
+      "The model fills in every tool parameter, and its input includes what the customer wrote. So a customer can talk a parameter into the wrong value. A fact your system already knows must come from your system. This is the same idea as the limit in [[q:refund-cap]]."
+     ],
+     "model_answer": "I ask who knows this fact. Our system knows whether the check passed, so the model shouldn't report it. I take the parameter away and read the session state instead.",
+     "followup": "\"Which parameters may the model fill in?\" Those that describe the request, such as the order and the reason. Identity, permissions and limits come from the system.",
+     "pitfalls": [
+      "\"Describe the parameter more strictly.\" The value still comes from the conversation.",
+      "\"Ask the model to double-check.\" It checks against the same text that misled it."
+     ]
+    },
+    {
+     "id": "remove-review",
+     "title": "A document extraction system is 97% correct on a sample, and managers want to stop all human review. What do you recommend?",
+     "level": 4,
+     "short": "Measure by document type and field first. Remove review only where a segment is good enough, and keep checking samples.",
+     "body": [
+      "One average can hide a weak part. Totals may be 99.9% correct while renewal dates on scanned contracts are 70% correct, and those few may cost the most.",
+      {
+       "table": {
+        "head": [
+         "Segment",
+         "Decision"
+        ],
+        "rows": [
+         [
+          "High accuracy, cheap mistakes",
+          "Automatic, check a sample"
+         ],
+         [
+          "High accuracy, expensive mistakes",
+          "Automatic, plus rules in code and a larger sample"
+         ],
+         [
+          "Low or unknown accuracy",
+          "A person reviews it"
+         ]
+        ]
+       }
+      },
+      "Keep the sample after launch. Documents change, and a new supplier layout can lower accuracy without any error message."
+     ],
+     "model_answer": "I'd agree with the goal but not with one number for everything. I'd split accuracy by document type and field, add the cost of a mistake, and release the safe segments first. The sampling stays, because that is how we notice when things change.",
+     "followup": "\"Can the model's own confidence decide what to review?\" Only after you compare it with real results. Agreement between independent runs and checks in code are usually better signals.",
+     "pitfalls": [
+      "\"97% is better than people.\" Perhaps, but you don't know where the 3% is.",
+      "\"Keep reviewing everything.\" Safe, but it wastes people on the easy part."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tools",
+   "nav": "Tools and output",
+   "title": "Tools and structured output",
+   "lede": "The model chooses and fills in tools by reading them, so their text is part of your design.",
+   "questions": [
+    {
+     "id": "tool-choice",
+     "title": "An agent often calls `update_address` when customers ask where their parcel is. Both order tools are described as \"Handles order information\". What do you change?",
+     "level": 2,
+     "short": "Rewrite the descriptions: what each tool does, when to use it, and when to use the other one.",
+     "body": [
+      {
+       "code": "lookup_orders:  \"Read an order's status, items and delivery date.\n                 Use for any question about an order. Changes nothing.\"\nupdate_address: \"Change the delivery address of an unshipped order.\n                 Use only when the customer asks to change it.\""
+      },
+      "The model sees only the name, the description and the schema. Two tools with the same description are the same tool to it. Fix this before you add rules to the system prompt."
+     ],
+     "model_answer": "The model picks tools by reading the descriptions, and ours say the same thing. I'd describe the purpose and the boundary between them. It's the cheapest fix, and it removes the cause.",
+     "followup": "\"You now have 80 tools and the choice is bad again. What next?\" Merge overlapping tools, or load tools on demand with tool search, so each request shows only the relevant ones.",
+     "pitfalls": [
+      "\"Add a system prompt rule for this case.\" It fixes one pair and grows with every tool.",
+      "\"Use a larger model.\" It reads the same unclear text."
+     ]
+    },
+    {
+     "id": "empty-timeout",
+     "title": "When the order service times out, `lookup_orders` returns an empty list, and the agent tells customers their order doesn't exist. What do you change?",
+     "level": 2,
+     "short": "Return an error that says the service is temporarily unavailable, and retry a limited number of times.",
+     "body": [
+      {
+       "code": "try:\n    return orders.find(customer_id)          # [] means: no orders\nexcept TimeoutError:\n    return error(\"Order service is down. Temporary, may be retried.\")"
+      },
+      {
+       "table": {
+        "head": [
+         "Error",
+         "What the agent should do"
+        ],
+        "rows": [
+         [
+          "Temporary (timeout, overload)",
+          "Retry, with a limit"
+         ],
+         [
+          "Bad input",
+          "Ask the user for the right value"
+         ],
+         [
+          "Not allowed",
+          "Do the missing step, or escalate"
+         ]
+        ]
+       }
+      },
+      "\"No orders\" and \"I couldn't look\" are different facts. If the tool returns the same value for both, the model can't tell them apart, and neither can a person reading the log."
+     ],
+     "model_answer": "The agent answered correctly for the data it got; our tool gave it wrong data. I'd separate an empty result from a failure, and say in the error whether a retry makes sense.",
+     "followup": "\"A bulk tool updates 20 orders and 3 fail. What should it return?\" One result per order, so the agent retries only the three and reports honestly.",
+     "pitfalls": [
+      "\"Tell the model to retry when the list is empty.\" Customers without orders now cause pointless retries.",
+      "Returning only \"Error\" or \"Forbidden\": the agent apologises and gives up."
+     ]
+    },
+    {
+     "id": "invented-date",
+     "title": "Extracted contracts sometimes contain a `renewal_date` that is nowhere in the document. The schema marks the field as a required string. What do you change?",
+     "level": 3,
+     "short": "Allow null with the meaning \"not stated\", and add an example document where the date is missing.",
+     "body": [
+      {
+       "code": "\"renewal_date\": {\n  \"type\": [\"string\", \"null\"],\n  \"description\": \"ISO date. null if the contract does not state one.\"\n}"
+      },
+      "Structured output guarantees the **shape** of the answer, not that it is true. A required string leaves the model no honest way to say \"it isn't there\", so it produces a likely date."
+     ],
+     "model_answer": "The schema forces an answer, so we get one. I'd make \"not stated\" a legal value and show it in an example. Then I'd check the rest in code, for example that the date is after the signature.",
+     "followup": "\"The sum of the lines doesn't match the total. Will a retry help?\" Yes, if you send the exact mismatch back and limit the retries. If the number is missing from the scan, send it to a person.",
+     "pitfalls": [
+      "\"Say: do not invent dates.\" The schema still demands a string.",
+      "\"The output is valid JSON, so it's correct.\" Valid and true are different things."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "context",
+   "nav": "Context and cost",
+   "title": "Context, caching and cost",
+   "lede": "What the model sees on every call, and what you pay for it.",
+   "questions": [
+    {
+     "id": "cache-zero",
+     "title": "Prompt caching is on, but `cache_read_input_tokens` is 0 on every request. The system prompt starts with the current time. Why, and what do you change?",
+     "level": 2,
+     "short": "The cache matches from the beginning of the prompt, and the time changes it on every call. Move the time after the cached part, for example into the latest user message.",
+     "body": [
+      {
+       "table": {
+        "head": [
+         "Order in the prompt",
+         "Changes"
+        ],
+        "rows": [
+         [
+          "Tools",
+          "Almost never"
+         ],
+         [
+          "System prompt",
+          "Almost never"
+         ],
+         [
+          "Conversation history",
+          "Grows at the end"
+         ],
+         [
+          "Time, request id, new question",
+          "Every call: put it last"
+         ]
+        ]
+       }
+      },
+      "One different character makes everything after it new. So keep stable content first and changing content last. The usage numbers in the response show whether it works."
+     ],
+     "model_answer": "Caching compares prefixes. Our first line is different each second, so nothing after it can match. I'd move the time to the end and then check the usage fields, not assume it works.",
+     "followup": "\"The app switches between three tool lists and the cache is rewritten on most turns. Why?\" Tools come first in the prompt, so a different list changes the beginning. Keep one stable list.",
+     "pitfalls": [
+      "\"The cache must be broken or too small.\" Check for changing content first.",
+      "\"Add more cache markers.\" They don't help when the beginning changes."
+     ]
+    },
+    {
+     "id": "lost-facts",
+     "title": "After 60 turns a support agent forgets that the customer is verified and refunds the wrong order. Old tool results are removed to save space. What do you change?",
+     "level": 3,
+     "short": "Keep a small block of case facts in your code and send it on every turn: customer, verified, order ids, amounts.",
+     "body": [
+      {
+       "code": "Case facts (kept by the system):\ncustomer: C-1042, verified: yes\norder in question: A-77 (49 EUR)\ndone: refund requested, not yet issued"
+      },
+      "Removing or summarising old messages is right, but both can lose details. Protect the few facts that must survive, and keep them in code. For a few tokens you get them back exactly, every time. The verified flag still comes from the system, as in [[q:verified-flag]]."
+     ],
+     "model_answer": "I wouldn't keep the whole history; I'd decide what must never be lost. Those facts go into a small block that my code updates and resends. Everything else may be summarised.",
+     "followup": "\"Where do you put the block?\" Near the end, with the latest message, so the cached beginning doesn't change.",
+     "pitfalls": [
+      "\"Use a model with a larger context window.\" It costs more, and details still get lost in long histories.",
+      "\"Ask the model to remember.\" It can't remember what is no longer in the request."
+     ]
+    }
+   ]
+  }
+ ],
+ "practice": {
+  "nav": "Find the bug",
+  "title": "Find the bug",
+  "lede": "Find the problem before you read the answer. Each snippet breaks one rule from the primer.",
+  "items": [
+   {
+    "title": "The retry that never helps",
+    "code": "for attempt in range(5):\n    invoice = extract(document)\n    if sum(invoice.lines) == invoice.total:\n        return invoice",
+    "expect": "Every attempt sends the same request, so the model never learns what was wrong, and after five attempts the failure is silent. Send the previous result and the exact mismatch back, retry at most twice, then pass the document to a person."
+   },
+   {
+    "title": "The report that looks complete",
+    "code": "findings = []\nfor topic in topics:\n    try:\n        findings.append(run_subagent(topic))\n    except Exception:\n        pass\nreport = write_report(findings)",
+    "expect": "A failed topic disappears, and the reader can't see the gap. Add a result with an error status and what was tried, and let the report name the missing part."
+   },
+   {
+    "title": "The results that get mixed up",
+    "code": "results = list(batch_results(batch_id))\nfor document, result in zip(documents, results):\n    save(document.id, result)",
+    "expect": "Batch results can come back in any order, so data is saved under the wrong document. Give each request its own `custom_id` and match by it."
+   }
+  ]
+ },
+ "scoring": {
+  "lede": "Judge yourself by the follow-ups, not by the first answers.",
+  "head": [
+   "Level",
+   "What it looks like"
+  ],
+  "rows": [
+   [
+    "Not yet",
+    "You know the words, but your fix is usually \"improve the prompt\"."
+   ],
+   [
+    "**Ready**",
+    "You name the broken rule, fix the cause with a small change, and say why the tempting fix fails."
+   ],
+   [
+    "Strong",
+    "You also say what you would measure, and when your answer would change."
+   ]
+  ],
+  "blocks": [
+   "Best checks of real experience: [[q:verified-flag]], [[q:empty-timeout]] and [[q:remove-review]]."
+  ]
+ },
+ "usage": {
+  "show": false
+ }
+}

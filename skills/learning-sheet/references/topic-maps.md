@@ -8,6 +8,7 @@ Starting outlines per technology. Pick the sections that fit the role and level,
 - [C# and .NET](#c-and-net)
 - [Azure](#azure)
 - [AWS](#aws)
+- [Building with LLMs](#building-with-llms)
 - [Other topics](#other-topics)
 
 ---
@@ -112,6 +113,30 @@ Starting outlines per technology. Pick the sections that fit the role and level,
 **Scenario questions work well:** "Let users upload large files directly to S3 securely", "A Lambda behind API Gateway is slow on the first call. Why and what do you do?", "Design a queue-based order pipeline that never loses messages".
 
 **Check before writing:** service availability changes (some services closed to new customers), Lambda limits and runtimes, pricing.
+
+---
+
+## Building with LLMs
+
+For Claude, OpenAI and similar APIs, coding agents (Claude Code, Codex), and AI architecture certifications. `assets/example-study-sheet.json` covers the core of this map.
+
+**Primer ideas:** one call vs workflow vs agent; what a token, a context window and a tool are; enforce in code what must always hold; which product does what (chat app, API, coding agent).
+
+| Section | Topics |
+|---|---|
+| Models and the API | choosing a model, reasoning effort, stop reasons, streaming, state between calls, model retirement |
+| Agents and workflows | the loop and its limits, routing, chaining, parallel calls, evaluator loops, subagent briefs, when not to use an agent |
+| Tools and MCP | descriptions and schemas, strict mode, error categories, partial failures, MCP tools vs resources vs prompts, remote vs local servers |
+| Prompts and structured output | explicit criteria, varied examples, schemas and nullable fields, checks in code, retry with feedback |
+| Context and cost | prompt caching order, summarising and clearing, facts that must survive, token counting, batches |
+| Safety and review | limits in handlers, identity from the system, prompt injection, escalation triggers, accuracy by segment, source tracking |
+| Coding agents | project instructions, scoped rules, skills, hooks, permissions and sandbox, plan first, running in CI |
+
+**Scenario questions work well:** "The agent sometimes breaks a limit that is in its prompt", "Caching is on but nothing is read from the cache", "The nightly job hits rate limits", "Review in the same session misses the bugs".
+
+**Find-the-bug snippets:** retry with the same request, swallowed subagent failure, batch results matched by position, timestamp at the start of the prompt, tool results sent back without the assistant turn.
+
+**Check before writing:** model names, prices, defaults, limits, beta features and parameter names change every few months. Verify each in the provider's documentation and write the month you checked in the intro.
 
 ---
 

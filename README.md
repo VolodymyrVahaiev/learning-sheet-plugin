@@ -68,7 +68,8 @@ Tune it per sheet with the optional `ask` block in the sheet's content JSON: who
 | Path | What it holds |
 |---|---|
 | `skills/learning-sheet/SKILL.md` | The workflow Claude follows |
-| `skills/learning-sheet/references/` | Content format, writing guide, topic maps |
+| `skills/learning-sheet/references/` | Content format, writing guide, scenario questions, topic maps |
+| `skills/learning-sheet/assets/example-study-sheet.json` | A complete study sheet to copy the structure from: 12 scenario questions about building with Claude (practice questions, not official exam questions) |
 | `skills/learning-sheet/assets/template.html` | The page template |
 | `skills/learning-sheet/assets/ask.html` | The Ask Claude add-on, inlined by the build |
 | `skills/learning-sheet/scripts/build_sheet.py` | Turns content JSON into the page (Python 3, standard library only) |
