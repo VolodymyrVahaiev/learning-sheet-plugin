@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE = os.path.join(HERE, "..", "assets", "template.html")
 ASK_ADDON = os.path.join(os.path.dirname(TEMPLATE), "ask.html")
 TOP_KEYS = ("title", "description", "storage_key", "mode", "levels", "palette", "eyebrow", "h1", "intro",
-            "plan", "search_placeholder", "primer", "sections", "practice", "scoring", "ask", "lang", "labels")
+            "plan", "search_placeholder", "primer", "sections", "practice", "scoring", "ask", "lang", "labels", "usage")
 LABEL_KEYS = ("short_label", "summary", "followup", "pitfalls", "model", "scored", "notes_label",
               "notes_placeholder", "expect", "question", "scores", "tally")
 QUESTION_WORD = ["question"]
@@ -42,6 +42,9 @@ PALETTES = {
     "violet": ("#6a3fb5", "#efe8fa", "#b69af0", "#2a1f45"),
     "slate": ("#3e5a7a", "#e6edf5", "#8fb0d6", "#1c2838"),
 }
+
+USAGE_KINDS = (("input", "New input"), ("cache_write", "Saved to cache"), ("cache_read", "Re-read from cache"),
+               ("output", "Written by Claude"))
 
 MODES = {
     "interviewer": {
@@ -173,6 +176,58 @@ def render_box(cls, title, value):
     else:
         body = "<ul>%s</ul>" % "".join("<li>%s</li>" % inline(v) for v in vals)
     return '<div class="box %s"><h4>%s</h4>%s</div>' % (cls, esc(title), body)
+
+
+def short_count(n):
+    if n >= 999500:
+        return "%.1fM" % (n / 1e6)
+    return "%dK" % round(n / 1e3) if n >= 1000 else str(n)
+
+
+def money(x):
+    return "$%.2f" % x if x >= 0.01 or not x else "under $0.01"
+
+
+def render_usage(usage):
+    """The generation report at the top of the sheet; the numbers come from scripts/usage_report.py."""
+    runs = usage.get("runs") or []
+    tokens = {k: sum(r["tokens"].get(k, 0) for r in runs) for k, _ in USAGE_KINDS}
+    cost = {k: sum(r["cost"].get(k, 0) for r in runs) for k, _ in USAGE_KINDS}
+    searches = sum(r.get("web_searches", 0) for r in runs)
+    total = sum(r["total_cost"] for r in runs)
+    models = {}
+    for r in runs:
+        for name, m in r["models"].items():
+            have = models.setdefault(name, {"requests": 0, "tokens": 0, "cost": 0})
+            have["requests"] += m["requests"]
+            have["tokens"] += m["tokens"]
+            have["cost"] = None if m["cost"] is None or have["cost"] is None else have["cost"] + m["cost"]
+
+    def table(head, rows):
+        return '<div class="tbl"><table><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>' % (
+            "".join("<th>%s</th>" % h for h in head),
+            "".join("<tr>%s</tr>" % "".join("<td>%s</td>" % esc(c) for c in row) for row in rows))
+
+    kinds = [(label, format(tokens[k], ","), money(cost[k])) for k, label in USAGE_KINDS]
+    if searches:
+        kinds.append(("Web searches", "%d searches" % searches, money(total - sum(cost.values()))))
+    kinds.append(("Total", format(sum(tokens.values()), ","), money(total)))
+    by_model = [(name, m["requests"], format(m["tokens"], ","), "price unknown" if m["cost"] is None else money(m["cost"]))
+                for name, m in sorted(models.items(), key=lambda kv: -(kv[1]["cost"] or 0))]
+    body = table(("Tokens", "Count", "Cost"), kinds) + table(("Model", "Requests", "Tokens", "Cost"), by_model)
+    if len(runs) > 1:
+        body += table(("Run", "Started", "Time", "Cost"), [
+            ("Created" if i == 0 else "Update %d" % i, r["started"][:10], "%d min" % r["minutes"], money(r["total_cost"]))
+            for i, r in enumerate(runs)])
+    note = ("An estimate at Anthropic API list prices of %s. On a Claude subscription this work counts toward your "
+            "plan's usage limits instead. Not counted: the last steps after the report was made, and helper calls the "
+            "session log has no token counts for, such as summarising web pages." % runs[-1]["prices_date"])
+    if any(m["cost"] is None for m in models.values()):
+        note = "The total leaves out models with an unknown price. " + note
+    return ('<details class="usage"><summary><b>Generation report</b> <span>about %s</span><span>%s tokens</span>'
+            '<span>%d min</span><span>%d requests</span></summary><div class="tables">%s</div><p>%s</p></details>' % (
+                money(total), short_count(sum(tokens.values())), sum(r["minutes"] for r in runs),
+                sum(r["requests"] for r in runs), body, esc(note)))
 
 
 def main():
@@ -412,7 +467,21 @@ def main():
     tips_html = '<div class="tips" id="tips"><ul>%s</ul><button type="button" id="tipsClose">Got it</button></div>' % "".join(
         "<li><b>%s</b>%s</li>" % tip for tip in tips)
 
+    usage = data.get("usage") or {}
+    usage_html = ""
+    if not isinstance(usage, dict):
+        errors.append("usage must be an object written by scripts/usage_report.py")
+    elif usage.get("show", True):
+        if usage.get("runs"):
+            try:
+                usage_html = render_usage(usage)
+            except (KeyError, TypeError, AttributeError) as e:
+                errors.append("usage.runs is broken (%r); run scripts/usage_report.py again" % e)
+        else:
+            warnings.append("no generation report; run scripts/usage_report.py on this file, then build again")
+
     replacements = {
+        "__USAGE__": usage_html,
         "__ASK__": ask_html,
         "__TITLE__": esc(title),
         "__LANG__": esc(lang),

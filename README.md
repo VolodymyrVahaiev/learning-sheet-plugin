@@ -6,6 +6,7 @@
 - **Built for your case:** from your job description, your stack or your own codebase.
 - **Ready to use:** 10–45 questions by difficulty, each with a short answer, a full answer, follow-ups, and red flags or common mistakes.
 - **Test yourself:** a test for each section, longer for harder sections, plus Quiz mode (study sheets).
+- **See what it cost:** a generation report at the top shows the tokens, time and estimated price of making the sheet.
 
 ![A study sheet with the Ask Claude panel open beside the questions](docs/sheet.png)
 
@@ -54,6 +55,7 @@ The content JSON is saved beside the HTML (`~/learning-sheets/<slug>/content.jso
 - **In the browser:** marks, scores, notes and saved Claude answers are kept in the browser's localStorage for that page, with no expiry. Reset marks clears marks, scores and notes, not saved Claude answers (each has its own Remove). On a shared computer, clear the site data when you're done.
 - **Interviewers:** don't type a candidate's name or personal details into notes; use the sheet for questions, and keep candidate records in your hiring tool.
 - **Before you share a sheet:** read it through. A sheet made inside a project can mention that project or your background, and the `ask` settings (`audience`, `instructions`) can be read in the page source.
+- **Generation report:** the script reads token counts from your local Claude Code session log and writes only the totals, times and model names into the sheet. Anyone you share it with can see them; set `"usage": {"show": false}` to hide the report, or remove the `usage` block to leave the numbers out of the file. In claude.ai there is no such log, so the sheet has no report.
 - **Fonts:** the page loads its fonts from Google Fonts, also when opened as a plain file.
 - **Voice:** the page receives the recognised words, not the sound.
 - **Sent to Claude:** each question sends the sheet's title, intro, section list, primer, `ask` settings, the card or section you're on, the text you selected and the conversation so far. In a shared artifact this runs under the account of the person asking, not the author's.
@@ -70,6 +72,7 @@ Tune it per sheet with the optional `ask` block in the sheet's content JSON: who
 | `skills/learning-sheet/assets/template.html` | The page template |
 | `skills/learning-sheet/assets/ask.html` | The Ask Claude add-on, inlined by the build |
 | `skills/learning-sheet/scripts/build_sheet.py` | Turns content JSON into the page (Python 3, standard library only) |
+| `skills/learning-sheet/scripts/usage_report.py` | Measures tokens and estimated cost for the generation report; holds the price table |
 
 Build a sheet by hand (Python 3.8+, no packages; on Windows `py -3`):
 

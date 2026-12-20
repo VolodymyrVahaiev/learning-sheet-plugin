@@ -177,6 +177,10 @@ A list whose items are either a plain string (a paragraph) or an object with exa
 }
 ```
 
+## Generation report
+
+`usage` is written by `scripts/usage_report.py`; don't write it by hand. Each run (creating the sheet, then every update) holds tokens, cost, time and models, and the sheet shows the sum at the top. `"usage": {"show": false}` hides the report and the build warning about a missing one.
+
 ## Building
 
 ```bash

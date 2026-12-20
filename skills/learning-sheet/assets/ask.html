@@ -83,10 +83,15 @@
       if (i % 2) { out.push('<pre><code>' + esc(part.replace(/\n$/, '')) + '</code></pre>'); return; }
       part.split(/\n{2,}/).forEach(p => {
         if (!p.trim()) return;
-        const lines = p.split('\n').filter(l => l.trim());
-        if (lines.every(l => /^\s*([-*]|\d+\.)\s/.test(l)))
-          out.push('<ul>' + lines.map(l => '<li>' + inline(l.replace(/^\s*([-*]|\d+\.)\s/, '')) + '</li>').join('') + '</ul>');
-        else out.push('<p>' + lines.map(inline).join('<br>') + '</p>');
+        const item = /^\s*([-*]|\d+\.)\s/, runs = [];   // a list may follow its heading without an empty line
+        p.split('\n').filter(l => l.trim()).forEach(l => {
+          const list = item.test(l);
+          if (!runs.length || runs.at(-1).list !== list) runs.push({ list, lines: [] });
+          runs.at(-1).lines.push(l);
+        });
+        runs.forEach(r => out.push(r.list
+          ? '<ul>' + r.lines.map(l => '<li>' + inline(l.replace(item, '')) + '</li>').join('') + '</ul>'
+          : '<p>' + r.lines.map(inline).join('<br>') + '</p>'));
       });
     });
     return out.join('');

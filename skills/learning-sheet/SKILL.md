@@ -61,6 +61,16 @@ It needs Python 3.8 or later and no packages. On Windows use `py -3` if `python3
 
 Before publishing, reread every version number, "default since", "deprecated in", pricing and service-limit claim. Keep only what you're confident about. Check with web search or official docs if they're available, or rephrase without the exact version. People use these sheets in real interviews, and one wrong fact undermines the whole page.
 
+### 5b. Measure the cost
+
+Every sheet shows a generation report at the top: tokens, time and estimated cost. When the content is final, run this and then build again (step 4):
+
+```bash
+python3 <skill-dir>/scripts/usage_report.py ~/learning-sheets/<slug>/content.json
+```
+
+It reads the local Claude Code session log, counts from the last time this skill was called (subagents included), and writes the numbers into the content JSON. If it says the skill was not called, pass `--since` with the ISO time the request came in. Never write or estimate these numbers yourself. If there is no session log, set `"usage": {"show": false}` and tell the user the cost couldn't be measured. Use the same setting if the user doesn't want the cost on a sheet they share.
+
 ### 6. Publish
 
 If the sheet used details of the user's project, employer or background, say so, so they can check it before sharing.
@@ -71,14 +81,14 @@ If the sheet used details of the user's project, employer or background, say so,
 
 ### 7. Report back
 
-Keep it short: the link or path, what's in the sheet (sections and question count), how to use it (filters, Expand all, marks and Reset, Quiz mode in study mode, Ask Claude on each card or on selected text or code, the section tests in study mode, and saving an answer under its card), where the content JSON is saved, and the two or three questions that best separate real experience from reading.
+Keep it short: the link or path, what it cost (the total from the generation report), what's in the sheet (sections and question count), how to use it (filters, Expand all, marks and Reset, Quiz mode in study mode, Ask Claude on each card or on selected text or code, the section tests in study mode, and saving an answer under its card), where the content JSON is saved, and the two or three questions that best separate real experience from reading.
 
 ## Updating an existing sheet
 
 When the user asks to add, change or remove questions in a sheet made earlier:
 1. Find its `content.json` (the path given before, or look in `~/learning-sheets/`). If it's lost but the artifact exists, read the artifact and rebuild the JSON from it.
 2. Edit the JSON. Keep `storage_key` and question `id`s unchanged so the user's saved marks and answers still match: they are stored by question `id`, wherever the question moves. New questions get new ids; a question without an `id` is tracked by its number, so give every question one.
-3. Rebuild, then republish to the **same** artifact (same file path in this conversation, or pass its `url`), so the link stays the same.
+3. Run `usage_report.py` (it adds this update as a new run), rebuild, then republish to the **same** artifact (same file path in this conversation, or pass its `url`), so the link stays the same.
 
 ## Why the page looks the way it does
 

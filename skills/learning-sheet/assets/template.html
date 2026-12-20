@@ -48,9 +48,9 @@ html { scroll-behavior: smooth; }
 body { background: var(--bg); color: var(--ink); font: 16px/1.6 var(--body); padding-inline: 16px; }
 a { color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-code { font-family: var(--mono); font-size: .86em; background: var(--code-bg); padding: .08em .35em; border-radius: 4px; }
+code { font-family: var(--mono); font-size: .86em; background: var(--code-bg); padding: .08em .35em; border-radius: 4px; overflow-wrap: break-word; }
 pre { font-family: var(--mono); font-size: 12.8px; line-height: 1.55; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; margin: 0; }
-pre code { background: none; padding: 0; font-size: inherit; }
+pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
 h1, h2, h3 { font-family: var(--display); text-wrap: balance; letter-spacing: -.01em; }
 
 .wrap { max-width: 1480px; margin: 0 auto; }
@@ -62,6 +62,11 @@ h1, h2, h3 { font-family: var(--display); text-wrap: balance; letter-spacing: -.
 .tips ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 6px 24px; font-size: 14px; line-height: 1.45; }
 .tips b { display: block; color: var(--accent); }
 .tips button { font: 500 13px var(--body); background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 2px 0; }
+.usage { font-size: 13px; color: var(--muted); border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 14px; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.usage summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 0 14px; }
+.usage summary b { color: var(--ink); font-weight: 600; }
+.usage .tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 10px 32px; align-items: start; margin-top: 10px; }
+.usage p { margin-top: 10px; max-width: 80ch; }
 .plan { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .plan span { font-size: 13px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-variant-numeric: tabular-nums; }
 .plan b { color: var(--accent); font-weight: 600; }
@@ -163,6 +168,7 @@ textarea { width: 100%; min-height: 120px; font: 14px/1.5 var(--body); padding: 
 
 <div class="wrap">
   <header class="masthead">
+    __USAGE__
     <div class="eyebrow">__EYEBROW__</div>
     <h1>__H1__</h1>
     <p>__INTRO__</p>
