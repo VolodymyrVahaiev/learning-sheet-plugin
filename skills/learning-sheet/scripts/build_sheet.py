@@ -295,6 +295,8 @@ def main():
             for field in ("title", "short"):
                 if not q.get(field):
                     errors.append("%s: missing '%s'" % (where, field))
+            if not q.get("id"):
+                warnings.append("%s: no 'id'; its marks move to another question if you reorder the sheet" % where)
             if not q.get("body"):
                 warnings.append("%s: no 'body' (full answer)" % where)
             if not q.get("followup"):
@@ -303,23 +305,26 @@ def main():
                 warnings.append("%s: no 'pitfalls'" % where)
 
             full = render_blocks(q.get("body"), where)
+            full = '<div class="full-body">\n%s\n</div>' % full if full else ""
             boxes = "".join([
                 render_box("say", mode["model"], q.get("model_answer")),
                 render_box("fu", mode["followup"], q.get("followup")),
                 render_box("rf", mode["pitfalls"], q.get("pitfalls")),
             ])
+            if boxes:
+                boxes = '<div class="full-side">%s</div>' % boxes
             buttons = "".join('<button data-s="%s">%s</button>' % (k, esc(lbl)) for k, lbl in mode["scores"])
             qs_html.append(
-                '<article class="q" id="q%d" data-level="%d">\n'
+                '<article class="q" id="q%d" data-key="%s" data-level="%d">\n'
                 '  <div class="q-head"><span class="q-num">%d</span><h3>%s</h3>'
                 '<span class="lvl" data-l="%d"><span class="pips"><i></i><i></i><i></i><i></i></span>%s</span></div>\n'
                 '  <p class="short"><b>%s</b> <span class="ans">%s</span></p>\n'
-                '  <details><summary>%s</summary><div class="full">\n%s\n%s\n  </div></details>\n'
+                '  <details><summary>%s</summary><div class="full%s">\n%s\n%s\n  </div></details>\n'
                 '  <div class="score" role="group" aria-label="Mark question %d">%s</div>\n'
                 '</article>'
-                % (qn, lvl, qn, inline(q.get("title")), lvl, esc(levels[lvl - 1]),
+                % (qn, esc("q:%s" % q["id"] if q.get("id") else "q%d" % qn), lvl, qn, inline(q.get("title")), lvl, esc(levels[lvl - 1]),
                    esc(mode["short_label"]), inline(q.get("short")),
-                   esc(mode["summary"]), full, boxes, qn, buttons)
+                   esc(mode["summary"]), " two" if full and boxes else "", full, boxes, qn, buttons)
             )
         main_parts.append(
             '<section id="%s" data-title="%s">\n  <h2>%s</h2>\n  %s\n  <div class="qs">\n%s\n  </div>\n</section>'
@@ -395,6 +400,18 @@ def main():
         public["lang"] = lang
         ask_html = ask_html.replace("__ASK_CONFIG__", json.dumps(public, ensure_ascii=False).replace("<", chr(92) + "u003c"))
 
+    tips = []
+    if ask_html:
+        tips += [("Select any text or code", "Press Ask Claude beside it. <span id=\"askHow\">Claude gets the question you're on, so you don't explain the context.</span>"),
+                 ("Keep the answers you need", "Ask follow-ups, then save an answer under its card.")]
+        if mode_name == "study":
+            tips.append(("Test yourself", "Each section has its own test; harder sections ask more. Quiz mode hides the answers."))
+    elif mode_name == "study":
+        tips.append(("Test yourself", "Quiz mode hides the answers until you click them."))
+    tips.append(("Find and track", "Search, filter by level and mark each question. Marks stay in this browser."))
+    tips_html = '<div class="tips" id="tips"><ul>%s</ul><button type="button" id="tipsClose">Got it</button></div>' % "".join(
+        "<li><b>%s</b>%s</li>" % tip for tip in tips)
+
     replacements = {
         "__ASK__": ask_html,
         "__TITLE__": esc(title),
@@ -403,6 +420,7 @@ def main():
         "__H1__": inline(data.get("h1", title)),
         "__INTRO__": inline(data.get("intro", "")),
         "__PLAN__": plan_html,
+        "__TIPS__": tips_html,
         "__SEARCH_PLACEHOLDER__": esc(data.get("search_placeholder", "Search questions")),
         "__LEVEL_CHIPS__": chips,
         "__QUIZ_BUTTON__": quiz_btn,

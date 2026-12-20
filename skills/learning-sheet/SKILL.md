@@ -45,7 +45,7 @@ For a full sheet the JSON is large. Write it in one go if you can. Otherwise wri
 
 ### 3b. Set up Ask Claude
 
-Every sheet gets **Ask Claude**: a button on each card, a button that appears on selected text, and a floating button for the whole sheet. Each opens a panel where the reader asks follow-up questions. Claude gets the sheet's title, intro, section list and primer, plus the card or selection the reader is on, so it answers in the context of the topic. Answers can be saved under their card or copied as a request to update the sheet.
+Every sheet gets **Ask Claude**: a button on each card, a button that appears on selected text, and a floating button for the whole sheet. Each opens a panel (beside the sheet on a wide screen) where the reader asks follow-up questions, typed or spoken. In study mode every section also has "Test me on this section": 3–5 questions for an introductory section, up to 12 for a harder or longer one, sized from the question levels, so set levels honestly. Claude gets the sheet's title, intro, section list and primer, plus the card or selection the reader is on, so it answers in the context of the topic. Answers can be saved under their card or copied as a request to update the sheet.
 
 Tune it with the optional `ask` block in the content JSON (see `references/content-format.md`). Set `audience` from what you know about the user, for example "a frontend developer moving from Angular to React". Add 3–5 `starters` that suit the mode: in study mode "Quiz me on this", "Show it in code"; in interviewer mode "What would a strong answer add?", "Give me a harder follow-up". Use `instructions` for anything the topic needs, such as "answer for .NET 8 unless asked", or "the sheet documents the user's own library: don't invent APIs it does not list".
 
@@ -63,19 +63,21 @@ Before publishing, reread every version number, "default since", "deprecated in"
 
 ### 6. Publish
 
+If the sheet used details of the user's project, employer or background, say so, so they can check it before sharing.
+
 - **If the artifact tools are available** (claude.ai or the Claude desktop app with artifacts): publish the built HTML as a private artifact. Follow the Artifact tool's own instructions . The template already satisfies the page contract: tokens with dark mode, Google Fonts only, no external scripts, and it works at phone width. So don't redesign it. Use `icon` "book" (study) or "checklist" (interviewer), and pass the sheet's one-sentence `description`.
-  Then give the page the `sample` capability so **Ask Claude** answers in place: call `declare_capabilities` with `{"sample": {}}` right after the first publish (a page is published first, then declared). An existing sheet that already has it keeps it; check with `read_declaration` if unsure. Skip this only if the sheet sets `"ask": {"enabled": false}`.
+  Then give the page its capabilities: call `declare_capabilities` with `{"sample": {}, "dictation": {}, "tts": {}}` right after the first publish (a page is published first, then declared). `sample` lets **Ask Claude** answer in place, `dictation` and `tts` add voice; where voice is not available its buttons stay hidden. An existing sheet keeps what it has; check with `read_declaration`, and pass the whole list when you add to it. Skip this only if the sheet sets `"ask": {"enabled": false}`.
 - **Otherwise** (plain Claude Code, no artifact tools): give the user the file path, or send the file if a file-sending tool exists. It opens in any browser. There Ask Claude cannot call Claude, so it copies a ready prompt (the question plus the card's text and the sheet's context) and links to claude.ai.
 
 ### 7. Report back
 
-Keep it short: the link or path, what's in the sheet (sections and question count), how to use it (filters, Expand all, marks and Reset, Quiz mode in study mode, Ask Claude on each card or on selected text, and saving an answer under its card), where the content JSON is saved, and the two or three questions that best separate real experience from reading.
+Keep it short: the link or path, what's in the sheet (sections and question count), how to use it (filters, Expand all, marks and Reset, Quiz mode in study mode, Ask Claude on each card or on selected text or code, the section tests in study mode, and saving an answer under its card), where the content JSON is saved, and the two or three questions that best separate real experience from reading.
 
 ## Updating an existing sheet
 
 When the user asks to add, change or remove questions in a sheet made earlier:
 1. Find its `content.json` (the path given before, or look in `~/learning-sheets/`). If it's lost but the artifact exists, read the artifact and rebuild the JSON from it.
-2. Edit the JSON. Keep `storage_key` and question `id`s unchanged so the user's saved marks still match. New questions get new ids.
+2. Edit the JSON. Keep `storage_key` and question `id`s unchanged so the user's saved marks and answers still match: they are stored by question `id`, wherever the question moves. New questions get new ids; a question without an `id` is tracked by its number, so give every question one.
 3. Rebuild, then republish to the **same** artifact (same file path in this conversation, or pass its `url`), so the link stays the same.
 
 ## Why the page looks the way it does

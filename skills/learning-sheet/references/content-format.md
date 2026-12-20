@@ -58,7 +58,7 @@
 | `max_words` | Answer length cap. Default 250. |
 | `model_tier` | `quick`, `default` or `complex`. Use `complex` only for hard topics (system design, maths); it is slower. |
 
-In a published artifact, answers come from Claude in the page (the artifact needs the `sample` capability). Opened as a plain file, Send copies a ready prompt and links to claude.ai instead.
+In a published artifact, answers come from Claude in the page (the artifact needs the `sample` capability). With `dictation` and `tts` declared too, the reader can speak the question and hear the answer. Opened as a plain file, Send copies a ready prompt and links to claude.ai instead.
 
 ## Labels (optional)
 
@@ -147,8 +147,8 @@ A list whose items are either a plain string (a paragraph) or an object with exa
 ]
 ```
 
-- `id` on a question is only needed if another question refers to it with `[[q:id]]`, but giving every question an id is a good habit.
-- `level` is 1–4. Order questions from lower to higher level inside each section; the script warns when the order goes down.
+- Give every question an `id` and never change it: marks and saved answers are stored under it, and `[[q:id]]` links use it. Without one they are tied to the question's number and move when you reorder the sheet (the script warns).
+- `level` is 1–4. It also sizes the section test in study mode. Order questions from lower to higher level inside each section; the script warns when the order goes down.
 - `followup` and `pitfalls` take a string or a list of strings. A list renders as bullets.
 - `model_answer` renders as a green box. Use it in study mode for almost every question; in interviewer mode only where the wording itself matters.
 
